@@ -1,5 +1,7 @@
 # OpenAI Erlang SDK through Bifrost
 
+![Claude through Bifrost, terminal demo](assert/bifrost-claude-terminal.gif)
+
 Each Docker run sends one buffered Chat Completions request through the local
 gateway to the real Anthropic or OpenAI API.
 The runner allows 128 output tokens and sets zero retries and no fallback.
@@ -77,9 +79,16 @@ exits with a lock message before changing Docker resources.
 
 ## Output and cleanup
 
-A successful run prints build and readiness progress, then the response and
-audit directory. The excerpts below were captured on December 12, 2026, with
-the same short English pirate prompt in both apps. Generated text varies.
+Both apps call `openai_chat_completions:create/2` with this exact user message:
+
+> Greet the Erlang crew like a cheerful pirate. Reply in English in one short sentence, without Markdown.
+
+The SDK sends the buffered Chat Completions request over HTTPS to local
+NGINX, which forwards it to Bifrost over HTTP. Bifrost calls the Anthropic API
+for `claude` or the OpenAI API for `gpt`.
+
+The examples below show live responses. Response text varies by run.
+The `Run results:` line gives the audit directory.
 
 ```text
 [5/5] Response

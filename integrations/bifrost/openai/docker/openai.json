@@ -1,0 +1,47 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "client": {
+    "enforce_auth_on_inference": false,
+    "enable_logging": false
+  },
+  "config_store": {
+    "enabled": false
+  },
+  "logs_store": {
+    "enabled": false
+  },
+  "providers": {
+    "openai-live": {
+      "keys": [
+        {
+          "name": "openai-poc",
+          "value": "env.BIFROST_PROVIDER_KEY",
+          "models": [
+            "*"
+          ],
+          "weight": 1
+        }
+      ],
+      "network_config": {
+        "max_retries": 0,
+        "default_request_timeout_in_seconds": 25,
+        "base_url": "https://api.openai.com"
+      },
+      "custom_provider_config": {
+        "base_provider_type": "openai",
+        "allowed_requests": {
+          "chat_completion": true,
+          "list_models": false
+        }
+      }
+    }
+  },
+  "framework": {
+    "pricing": {
+      "pricing_url": "file:///app/data/catalog.json",
+      "model_parameters_url": "file:///app/data/catalog.json",
+      "mcp_library_sync_interval": 0,
+      "live_models_sync_interval": 0
+    }
+  }
+}

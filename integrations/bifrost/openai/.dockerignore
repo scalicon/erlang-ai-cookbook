@@ -1,0 +1,13 @@
+**
+!docker
+!docker/Dockerfile
+!openai_to_claude
+!openai_to_claude/rebar.config
+!openai_to_claude/rebar.lock
+!openai_to_claude/src
+!openai_to_claude/src/**
+!openai_to_openai
+!openai_to_openai/rebar.config
+!openai_to_openai/rebar.lock
+!openai_to_openai/src
+!openai_to_openai/src/**

@@ -1,0 +1,15 @@
+{"1.2.0",
+[{<<"cowlib">>,{pkg,<<"cowlib">>,<<"2.23.0">>},2},
+ {<<"gun">>,{pkg,<<"gun">>,<<"2.8.0">>},1},
+ {<<"openai">>,
+  {git,"https://github.com/scalicon/openai-erlang",
+       {ref,"4a1fc0e41c017d4564426819d4405576f264da6d"}},
+  0}]}.
+[
+{pkg_hash,[
+ {<<"cowlib">>, <<"92D004B11375F6C0963B69005C1AE5A12A1513681D0C37A8067E9A72646AF536">>},
+ {<<"gun">>, <<"556A7CA0EB399BA4597A40F540F3EDB0F004D2A06984339F19B81AB3C557CF36">>}]},
+{pkg_hash_ext,[
+ {<<"cowlib">>, <<"3FAF937A79B7786DAAC055AC16A281B3136EE5CB890406815D20F7A75302450D">>},
+ {<<"gun">>, <<"21A7C716F472FC5BC2C2BBCB2EC74FFA5D20D8073DC712ACD054862B0A5176D8">>}]}
+].

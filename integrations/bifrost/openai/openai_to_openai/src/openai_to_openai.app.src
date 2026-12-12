@@ -1,0 +1,10 @@
+%% Copyright (c) 2026 SCALICON INC.
+%% SPDX-License-Identifier: Apache-2.0
+
+{application, openai_to_openai, [
+    {description, "OpenAI Erlang SDK through Bifrost to OpenAI"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {applications, [kernel, stdlib, openai]},
+    {licenses, ["Apache-2.0"]}
+]}.

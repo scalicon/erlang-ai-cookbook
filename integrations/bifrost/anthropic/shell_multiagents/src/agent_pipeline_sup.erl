@@ -2,7 +2,9 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_pipeline_sup).
+
 -moduledoc "Top-level `one_for_one` supervisor of the three agents and the orchestrator.".
+
 -behaviour(supervisor).
 
 -export([start_link/0, init/1]).

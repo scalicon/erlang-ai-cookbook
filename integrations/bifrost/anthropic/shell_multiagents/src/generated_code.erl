@@ -2,6 +2,7 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(generated_code).
+
 -moduledoc """
 Extracts modules from the LLM response, writes them to `_generated/*.erl`,
 compiles and loads them into the running node (hot code loading).

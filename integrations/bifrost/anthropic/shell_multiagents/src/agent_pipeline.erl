@@ -2,6 +2,7 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_pipeline).
+
 -moduledoc "Public API of the pipeline, meant to be called from the Erlang shell.".
 
 -export([run/1, run/2]).

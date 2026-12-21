@@ -2,6 +2,7 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(llm_client).
+
 -moduledoc """
 The only place that calls the Anthropic SDK.
 

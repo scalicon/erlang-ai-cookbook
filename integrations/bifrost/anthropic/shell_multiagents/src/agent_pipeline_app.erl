@@ -2,7 +2,9 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_pipeline_app).
+
 -moduledoc "Application callback module: starts the top-level supervisor.".
+
 -behaviour(application).
 
 -export([start/2, stop/1]).

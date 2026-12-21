@@ -2,7 +2,9 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_coder).
+
 -moduledoc "Step 2/3: writes code following the architect's plan.".
+
 -behaviour(agent_worker).
 
 -export([system/0, prompt/1]).

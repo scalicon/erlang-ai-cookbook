@@ -2,7 +2,9 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_refactor).
+
 -moduledoc "Step 3/3: reviews and refactors the code, returning the final version.".
+
 -behaviour(agent_worker).
 
 -export([system/0, prompt/1]).

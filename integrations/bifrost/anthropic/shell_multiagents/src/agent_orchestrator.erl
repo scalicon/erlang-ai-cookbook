@@ -2,6 +2,7 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_orchestrator).
+
 -moduledoc """
 Pipeline coordinator.
 
@@ -10,6 +11,7 @@ A `gen_statem` with the states `idle`, `agent_architect`, `agent_coder` and
 Each agent is monitored while it works, so an API error, a crash or a timeout
 is reported with the failed step and the orchestrator returns to `idle`.
 """.
+
 -behaviour(gen_statem).
 
 -export([start_link/0, run/4]).

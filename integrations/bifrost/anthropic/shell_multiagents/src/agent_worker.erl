@@ -2,6 +2,7 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_worker).
+
 -moduledoc """
 Shared `gen_server` for all three agents.
 
@@ -9,6 +10,7 @@ The process is registered under the agent module name (`agent_architect`,
 `agent_coder` or `agent_refactor`); the module itself only defines the role
 through the `system/0` and `prompt/1` callbacks.
 """.
+
 -behaviour(gen_server).
 
 -export([start_link/1]).

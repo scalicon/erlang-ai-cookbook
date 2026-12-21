@@ -2,7 +2,9 @@
 %% SPDX-License-Identifier: Apache-2.0
 
 -module(agent_architect).
+
 -moduledoc "Step 1/3: analyses the task and returns a strict implementation plan.".
+
 -behaviour(agent_worker).
 
 -export([system/0, prompt/1]).

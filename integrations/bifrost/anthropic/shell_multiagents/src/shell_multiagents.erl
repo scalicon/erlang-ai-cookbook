@@ -1,7 +1,7 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(agent_pipeline).
+-module(shell_multiagents).
 
 -moduledoc "Public API of the pipeline, meant to be called from the Erlang shell.".
 
@@ -16,7 +16,7 @@
 Starts the pipeline for `Task` and returns immediately.
 
 Progress and the result are printed to the shell, and the calling process
-receives `{agent_pipeline, Ref, {ok, Binary} | {error, {Step, Reason}}}`.
+receives `{shell_multiagents, Ref, {ok, Binary} | {error, {Step, Reason}}}`.
 """.
 -spec run(Task :: unicode:chardata()) -> {ok, reference()} | {error, error()}.
 run(Task) ->

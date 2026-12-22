@@ -5,7 +5,7 @@ set -euo pipefail
 usage() {
     printf 'Usage: %s [shell]\n' "${0##*/}"
     printf '  ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL\n'
-    printf '  Asks for tasks and runs agent_pipeline behind the Bifrost gateway.\n'
+    printf '  Asks for tasks and runs shell_multiagents behind the Bifrost gateway.\n'
     printf '  shell   open an Erlang shell instead of asking questions\n'
 }
 
@@ -144,10 +144,10 @@ printf '[3/4] Check HTTPS readiness\n'
 printf 'readiness=passed\n' >> "$audit/run.log"
 
 if [[ $# == 1 ]]; then
-    printf '[4/4] Erlang shell. Try: agent_pipeline:run("..."). Exit: q().\n'
+    printf '[4/4] Erlang shell. Try: shell_multiagents:run("..."). Exit: q().\n'
     "${compose[@]}" run --rm --no-deps "$app" \
-        -eval '{ok, _} = application:ensure_all_started(agent_pipeline)'
+        -eval '{ok, _} = application:ensure_all_started(shell_multiagents)'
 else
-    printf '[4/4] Agent pipeline. Files are read from _generated/. Ctrl-C stops a run.\n'
+    printf '[4/4] Agent pipeline. Files are read from _generated/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
     "${compose[@]}" run --rm --no-deps "$app"
 fi

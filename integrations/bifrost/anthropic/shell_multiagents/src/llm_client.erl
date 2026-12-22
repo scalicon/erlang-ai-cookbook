@@ -9,7 +9,7 @@ The only place that calls the Anthropic SDK.
 The SDK itself reads `ANTHROPIC_API_KEY`; if the key is missing,
 `anthropic_client:new/1` returns `{error, Binary}` and the step fails with a
 clear error. The model, `max_tokens`, `recv_timeout` and `cacertfile` come
-from the `agent_pipeline` application environment.
+from the `shell_multiagents` application environment.
 """.
 
 -export([chat/2]).
@@ -47,5 +47,5 @@ result({error, _} = Error) ->
     Error.
 
 env(Key) ->
-    {ok, Value} = application:get_env(agent_pipeline, Key),
+    {ok, Value} = application:get_env(shell_multiagents, Key),
     Value.

@@ -42,7 +42,7 @@ Starts a pipeline run for `Task`.
 `Files` are `{Path, Content}` pairs of existing files; their contents are
 appended to the task, so every agent sees them. Progress is printed to
 `GroupLeader` and the final result is sent to `Caller` as
-`{agent_pipeline, Ref, Result}`. Returns `{error, {busy, Step}}` while another
+`{shell_multiagents, Ref, Result}`. Returns `{error, {busy, Step}}` while another
 run is in progress.
 """.
 -spec run(
@@ -91,8 +91,8 @@ handle_event(
     #{ref := Ref, mon := Mon, gl := GL, ctx := Ctx} = Data
 ) ->
     demonitor(Mon, [flush]),
-    log(GL, "\e[32m[~s DONE]\e[0m ~b bytes", [tag(Step), byte_size(Output)]),
-    advance(next(Step), Output, Data#{ctx := Ctx#{result_key(Step) => Output}});
+    log(GL, "\e[32m[~s DONE]\e[0m ~b bytes", [info(tag, Step), byte_size(Output)]),
+    advance(info(next, Step), Output, Data#{ctx := Ctx#{info(key, Step) => Output}});
 handle_event(info, {agent_result, Ref, {error, Reason}}, Step, #{ref := Ref, mon := Mon} = Data) ->
     demonitor(Mon, [flush]),
     fail(Step, Reason, Data);
@@ -110,7 +110,7 @@ handle_event(info, _, _, _) ->
 %% --- internal ---
 
 dispatch(Agent, #{ref := Ref, gl := GL, ctx := Ctx} = Data, Actions) ->
-    log(GL, "\e[36m[~s]\e[0m ~s", [label(Agent), progress(Agent)]),
+    log(GL, "\e[36m[~s]\e[0m ~s", [info(label, Agent), info(progress, Agent)]),
     %% If the agent is not running, the monitor delivers 'DOWN' with noproc right away.
     Mon = monitor(process, Agent),
     gen_server:cast(Agent, {run, self(), Ref, Ctx}),
@@ -131,7 +131,7 @@ advance(Next, _, Data) ->
     dispatch(Next, Data, []).
 
 fail(Step, Reason, #{gl := GL} = Data) ->
-    log(GL, "\e[31m[ORCHESTRATOR] Failed at step ~s:\e[0m ~0tp", [label(Step), Reason]),
+    log(GL, "\e[31m[ORCHESTRATOR] Failed at step ~s:\e[0m ~0tp", [info(label, Step), Reason]),
     finish({error, {Step, Reason}}, Data).
 
 finish({ok, Final} = Result, #{gl := GL} = Data) ->
@@ -142,7 +142,7 @@ finish({error, _} = Result, Data) ->
     reply(Result, Data).
 
 reply(Result, #{ref := Ref, caller := Caller}) ->
-    Caller ! {agent_pipeline, Ref, Result},
+    Caller ! {shell_multiagents, Ref, Result},
     {next_state, idle, undefined}.
 
 save(Final) ->
@@ -164,26 +164,18 @@ log_outcome(GL, {loaded, Module}) ->
 log_outcome(GL, {error, Path, Reason}) ->
     log(GL, "\e[31m[HOT LOAD]\e[0m ~ts not loaded: ~0tp", [Path, Reason]).
 
-next(agent_architect) -> agent_coder;
-next(agent_coder) -> agent_refactor;
-next(agent_refactor) -> done.
+step(agent_architect) ->
+    #{key => plan, next => agent_coder, label => "1/3 Architect", tag => "ARCHITECT",
+      progress => "Analysing the task..."};
+step(agent_coder) ->
+    #{key => code, next => agent_refactor, label => "2/3 Coder", tag => "CODER",
+      progress => "Writing code..."};
+step(agent_refactor) ->
+    #{key => final, next => done, label => "3/3 Refactor", tag => "REFACTOR",
+      progress => "Reviewing and improving..."}.
 
-%% Key under which the agent's output is stored in the pipeline context.
-result_key(agent_architect) -> plan;
-result_key(agent_coder) -> code;
-result_key(agent_refactor) -> final.
-
-label(agent_architect) -> "1/3 Architect";
-label(agent_coder) -> "2/3 Coder";
-label(agent_refactor) -> "3/3 Refactor".
-
-progress(agent_architect) -> "Analysing the task...";
-progress(agent_coder) -> "Writing code...";
-progress(agent_refactor) -> "Reviewing and improving...".
-
-tag(agent_architect) -> "ARCHITECT";
-tag(agent_coder) -> "CODER";
-tag(agent_refactor) -> "REFACTOR".
+info(Field, Agent) ->
+    maps:get(Field, step(Agent)).
 
 log(GL, Format, Args) ->
     io:format(GL, Format ++ "~n", Args).

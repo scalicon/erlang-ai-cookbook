@@ -86,10 +86,10 @@ services:
       - ../shell_multiagents/_generated:/app/_generated
     entrypoint:
       - erl
-      - -agent_pipeline
+      - -shell_multiagents
       - model
       - '<<"claude-live/${BIFROST_MODEL}">>'
-      - -agent_pipeline
+      - -shell_multiagents
       - cacertfile
       - '"/run/bifrost/ca.pem"'
     # Question-and-answer mode; +Bd lets Ctrl-C stop the node. run.sh replaces

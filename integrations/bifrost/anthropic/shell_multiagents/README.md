@@ -1,12 +1,12 @@
-# agent_pipeline
+# Anthropic Shell Multiagents
 
-![Three-agent pipeline started from ./run.sh with a task and no files, terminal demo](assert/agent-pipeline-task.gif)
+![Three-agent pipeline started from ./run.sh with a task and no files, terminal demo](assets/shell-multiagents-task.gif)
 
 A demo of a three-agent AI development pipeline on Erlang/OTP, built on
 [anthropic-sdk-erlang](https://github.com/scalicon/anthropic-sdk-erlang) 0.1.0.
 
 ```
-agent_pipeline_sup (one_for_one)
+shell_multiagents_sup (one_for_one)
 ├── agent_architect   ─┐
 ├── agent_coder        ├─ gen_server (agent_worker), process name = role module
 ├── agent_refactor    ─┘
@@ -20,9 +20,16 @@ with every step: `task` → `+plan` → `+code`. All SDK calls go through
 
 ## Running
 
-The pipeline can be driven in two ways: by answering questions (`./run.sh`, no
-Erlang to type) or by calling `agent_pipeline` from the Erlang shell. Either
-way a run is started with a task alone or with a task and files.
+There are three ways to run the pipeline. In each of them the generated code is
+loaded into the node and can be called right after the run:
+
+1. [A task without files](#a-task-without-files): `./run.sh`, answer the
+   questions, then an empty task opens an Erlang shell.
+2. [A task with files](#a-task-with-files): `./run.sh`, the same questions with
+   existing files attached, then an empty task opens an Erlang shell.
+3. [Straight from the Erlang shell](#from-the-erlang-shell): `./run.sh shell`
+   (through Bifrost) or `rebar3 shell` (directly, bypassing Bifrost), and
+   `shell_multiagents:run/1,2` is called by hand.
 
 ### In Docker through Bifrost
 
@@ -32,7 +39,7 @@ directory, `./run.sh` builds the image, starts the
 temporary CA and asks for tasks:
 
 ```text
-agent_pipeline -- Anthropic Erlang SDK -- HTTPS --> NGINX -- HTTP --> Bifrost -- HTTPS --> Anthropic
+shell_multiagents -- Anthropic Erlang SDK -- HTTPS --> NGINX -- HTTP --> Bifrost -- HTTPS --> Anthropic
 ```
 
 ```sh
@@ -43,18 +50,22 @@ ANTHROPIC_MODEL=claude-haiku-5-5 ./run.sh
 
 Only Bifrost receives the provider key; the app container gets a placeholder.
 `ANTHROPIC_MODEL` overrides the model. Each task runs the three agents, prints
-the final answer and asks for the next task. An empty task quits and removes
-the Compose resources and the images acquired for the run; the printed
-`_checkout/audit/anthropic.*` directory keeps `run.log` and `cleanup.log`. If
-cleanup fails, retry it with `bash docker/cleanup.sh <that directory>`.
+the final answer and asks for the next task. An empty task opens an Erlang
+shell on the same node, where the generated modules are already loaded.
+`agent_cli:tasks().` in the shell goes back to the questions with the loaded
+modules kept, so you can alternate between tasks and checks. Leaving the shell
+with `q().` stops the node and removes the Compose resources and the images
+acquired for the run; the printed `_checkout/audit/anthropic.*` directory keeps `run.log`
+and `cleanup.log`. If cleanup fails, retry it with
+`bash docker/cleanup.sh <that directory>`.
 
 ### A task without files
 
 Answer `1`, or just press Enter, to the files question. The task is passed to
-`agent_pipeline:run/1`, and the agents write everything from scratch:
+`shell_multiagents:run/1`, and the agents write everything from scratch:
 
 ```text
-Task (empty line to quit)> Write a calculator module with addition and subtraction.
+Task (empty line for Erlang shell)> Write a calculator module with addition and subtraction.
 Include files in the request?
   1) No
   2) Enter filenames separated by commas
@@ -69,23 +80,32 @@ Include files in the request?
 [ORCHESTRATOR] Done. Result saved to _generated/result_1797587931.md
 [HOT LOAD] module calculator loaded, ready to call
 
-Task (empty line to quit)>
+Task (empty line for Erlang shell)>
+Erlang shell: generated modules are loaded.
+  agent_cli:tasks().  asks for more tasks
+  q().                stops the node
+Eshell V15.2.7.10 (press Ctrl+G to abort, type help(). for help)
+1> calculator:add(2, 3).
+5
+2> q().
 ```
 
 The final answer (the reviewed code and the list of changes) is printed
-between the `Done` and `HOT LOAD` lines and saved to `_generated/`.
+between the `Done` and `HOT LOAD` lines and saved to `_generated/`. Press
+Enter on an empty task, and the generated `calculator` module is callable in
+the Erlang shell that opens, in the same container and on the same node.
 
 ### A task with files
 
-![Three-agent pipeline started from ./run.sh with an attached file, terminal demo](assert/agent-pipeline-files.gif)
+![Three-agent pipeline started from ./run.sh with an attached file, terminal demo](assets/shell-multiagents-files.gif)
 
 Answer `2` and enter one or more filenames separated by commas. Spaces around
 a name are ignored. Every name is checked first, then the task and the files
-are passed to `agent_pipeline:run/2`, which attaches their contents to the
+are passed to `shell_multiagents:run/2`, which attaches their contents to the
 prompt of all three agents:
 
 ```text
-Task (empty line to quit)> Add multiplication to the calculator.
+Task (empty line for Erlang shell)> Add multiplication to the calculator.
 Include files in the request?
   1) No
   2) Enter filenames separated by commas
@@ -94,12 +114,73 @@ Filenames> _generated/calculator.erl
 [ORCHESTRATOR] Task accepted: Add multiplication to the calculator.
 [ORCHESTRATOR] Attached file: _generated/calculator.erl
 [1/3 Architect] Analysing the task...
+[ARCHITECT DONE] 3120 bytes
+[2/3 Coder] Writing code...
+[CODER DONE] 5304 bytes
+[3/3 Refactor] Reviewing and improving...
+[REFACTOR DONE] 6872 bytes
+[ORCHESTRATOR] Done. Result saved to _generated/result_1797686008.md
+[HOT LOAD] module calculator loaded, ready to call
+
+Task (empty line for Erlang shell)>
+Erlang shell: generated modules are loaded.
+  agent_cli:tasks().  asks for more tasks
+  q().                stops the node
+Eshell V15.2.7.10 (press Ctrl+G to abort, type help(). for help)
+1> calculator:multiply(2, 3).
+6
+2> q().
 ```
+
+The updated module replaces the old `calculator` on the node (it is reloaded),
+so the shell already runs the new version with the added function.
 
 Names are relative to the application directory. In Docker only `_generated/`
 is mounted from the host, so that is where your own files have to be; files
 elsewhere on the host do not exist for the container. What the agents do with
 the files is described in [Updating existing files](#updating-existing-files).
+
+### Checking the result and continuing
+
+An empty task (or Ctrl-D) does not stop anything: it leaves the question loop
+and opens an Erlang shell on the same node. Every module the pipeline has
+generated so far is already loaded there, so you can call it at once. To give
+the agents another task, return to the questions from the shell:
+
+```erlang
+1> calculator:add(2, 3).
+5
+2> agent_cli:tasks().
+
+Task (empty line for Erlang shell)> Add multiplication to the calculator.
+Include files in the request?
+  1) No
+  2) Enter filenames separated by commas
+> 2
+Filenames> _generated/calculator.erl
+...
+[HOT LOAD] module calculator loaded, ready to call
+
+Task (empty line for Erlang shell)>
+Erlang shell: generated modules are loaded.
+  agent_cli:tasks().  asks for more tasks
+  q().                stops the node
+ok
+3> calculator:multiply(2, 3).
+6
+4> q().
+```
+
+| Command | What it does |
+| --- | --- |
+| empty task, or Ctrl-D, at `Task>` | Leaves the questions and shows the Erlang shell. |
+| `agent_cli:tasks().` in the shell | Goes back to `Task>`. The node keeps running, so everything loaded so far stays available. |
+| `q().` in the shell | Stops the node. In Docker this ends `./run.sh` and starts the cleanup. |
+
+You can alternate between tasks and checks as often as you like. Only `q().`
+ends the session: after it the container is gone and the loaded modules with
+it, while the sources remain in `_generated/` on the host and can be attached
+to a later `./run.sh` as files.
 
 ### Errors in the question mode
 
@@ -133,28 +214,38 @@ message.
 
 ### From the Erlang shell
 
-`./run.sh shell` opens an Erlang shell in the same container instead of asking
-questions; leave it with `q().`. Without Docker, with Erlang/OTP 27+ and
-rebar3, the SDK talks to the Anthropic API directly:
+Here no questions are asked: the Erlang shell opens at once and you call
+`shell_multiagents:run/1,2` yourself. There are two ways to open it, and they
+differ in where the requests go:
+
+| Command | Needs | Requests go |
+| --- | --- | --- |
+| `./run.sh shell` | Docker | Through NGINX and Bifrost, exactly like the question mode. |
+| `rebar3 shell` | Erlang/OTP 27+, rebar3 | Directly to the Anthropic API, **bypassing Bifrost**, with your own `ANTHROPIC_API_KEY`. |
 
 ```sh
+# through Bifrost, in Docker (run from the parent directory)
+export ANTHROPIC_API_KEY=sk-ant-...
+./run.sh shell
+
+# directly, without Docker and without Bifrost
 export ANTHROPIC_API_KEY=sk-ant-...
 rebar3 shell
 ```
 
-The questions are available locally as well:
+Leave the shell with `q().`. The question loop is available locally as well:
 
 ```sh
 rebar3 compile
 ERL_LIBS=_build/default/lib erl -noshell -s agent_cli main
 ```
 
-In the shell, `agent_pipeline:run/1` takes the task alone:
+In the shell, `shell_multiagents:run/1` takes the task alone:
 
 ```erlang
 1> Task = "Write a calculator module that performs two operations: addition and subtraction.".
 "Write a calculator module that performs two operations: addition and subtraction."
-2> agent_pipeline:run(Task).
+2> shell_multiagents:run(Task).
 [ORCHESTRATOR] Task accepted: Write a calculator module that performs two operations: addition and subtraction.
 [1/3 Architect] Analysing the task...
 {ok,#Ref<0.3686017222.1920729089.198412>}
@@ -164,11 +255,18 @@ In the shell, `agent_pipeline:run/1` takes the task alone:
 [3/3 Refactor] Reviewing and improving...
 [REFACTOR DONE] 11390 bytes
 [ORCHESTRATOR] Done. Result saved to _generated/result_1797587931.md
+[HOT LOAD] module calculator loaded, ready to call
+3> calculator:add(2, 3).
+5
 ```
 
 The final answer (the reviewed code and the list of changes) is printed right
-after the last line. The same result is also sent to the calling process as
-`{agent_pipeline, Ref, {ok, Binary}}`, so `flush().` shows it.
+after the `Done` line, and the generated module is callable in the same shell
+as soon as `[HOT LOAD]` appears. The same result is also sent to the calling process as
+`{shell_multiagents, Ref, {ok, Binary}}`, so `flush().` shows it.
+
+To update existing files, pass them as the second argument:
+`shell_multiagents:run("Add multiplication to the calculator.", ["_generated/calculator.erl"])`.
 
 `run/1` and `run/2` return immediately, so the shell is never blocked. Instead
 of `{ok, Ref}` they can return:
@@ -181,25 +279,18 @@ of `{ok, Ref}` they can return:
 
 ## Updating existing files
 
-`run/1` knows nothing about files on disk: every run starts from scratch. To
-change existing code, answer `2` to the files question, or in the shell pass
-the files as the second argument of `run/2`. Their contents are attached to
-the prompt of all three agents:
-
-```erlang
-3> agent_pipeline:run("Add multiplication to the calculator.", ["_generated/calculator.erl"]).
-[ORCHESTRATOR] Task accepted: Add multiplication to the calculator.
-[ORCHESTRATOR] Attached file: _generated/calculator.erl
-[1/3 Architect] Analysing the task...
-```
+Without files every run starts from scratch. To change existing code, answer
+`2` to the files question and enter the filenames (see
+[A task with files](#a-task-with-files)). Their contents are attached to the
+prompt of all three agents.
 
 The agents are told to keep everything the task does not ask to change and to
 return the complete module, which then replaces `_generated/calculator.erl`
 and is reloaded. The source files themselves are never modified: the result
 always goes to `_generated/`.
 
-If a file cannot be read, nothing is started and `run/2` returns
-`{error, {file_error, Path, Reason}}`.
+If a file cannot be read, nothing is started and the error is printed (see
+[Errors in the question mode](#errors-in-the-question-mode)).
 
 ## Hot code loading
 
@@ -225,7 +316,7 @@ modules are still loaded.
 ```erlang
 %% Kill an agent mid-step: the orchestrator reports the step and returns to
 %% idle, and the supervisor restarts the agent.
-3> agent_pipeline:run("..."), timer:sleep(500), exit(whereis(agent_architect), kill).
+3> shell_multiagents:run("Write a stack module."), timer:sleep(500), exit(whereis(agent_architect), kill).
 [ORCHESTRATOR] Failed at step 1/3 Architect: {agent_crashed,killed}
 
 %% An API error (missing key, 401, 429, timeout) is reported the same way:
@@ -236,7 +327,7 @@ modules are still loaded.
 
 The API key is read by the SDK from the `ANTHROPIC_API_KEY` environment
 variable. Everything else lives in the `env` section of
-`src/agent_pipeline.app.src` and applies to all three agents:
+`src/shell_multiagents.app.src` and applies to all three agents:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -249,17 +340,17 @@ Each value is read on every request, so a change made at runtime takes effect
 from the next step, without a restart:
 
 ```erlang
-application:set_env(agent_pipeline, model, <<"claude-sonnet-5-5">>).
-application:set_env(agent_pipeline, max_tokens, 16000).
-application:set_env(agent_pipeline, recv_timeout, 600000).
+application:set_env(shell_multiagents, model, <<"claude-sonnet-5-5">>).
+application:set_env(shell_multiagents, max_tokens, 16000).
+application:set_env(shell_multiagents, recv_timeout, 600000).
 ```
 
-To change a default permanently, edit `src/agent_pipeline.app.src` or pass a
+To change a default permanently, edit `src/shell_multiagents.app.src` or pass a
 `sys.config` to the shell:
 
 ```erlang
 %% config/sys.config
-[{agent_pipeline, [{model, <<"claude-sonnet-5-5">>}, {max_tokens, 16000}]}].
+[{shell_multiagents, [{model, <<"claude-sonnet-5-5">>}, {max_tokens, 16000}]}].
 ```
 
 ```sh
@@ -268,4 +359,4 @@ rebar3 shell --config config/sys.config
 
 ## License
 
-Apache-2.0, see [LICENSE](LICENSE).
+Apache-2.0, see [LICENSE](../../../../LICENSE).

@@ -13,7 +13,8 @@
 -spec system() -> binary().
 system() ->
     <<"You are an expert Erlang/OTP developer. Implement the given plan as clean, "
-      "valid, compilable Erlang. Every exported function must have a -spec. "
+      "valid, compilable Erlang. Every new module must have valid -moduledoc."
+      "Every exported function must have a -doc, -spec. "
       "If the task includes existing files, modify them: keep everything the "
       "task does not ask to change and always output the complete module. "
       "Output each module in its own ```erlang fenced block preceded by its file "

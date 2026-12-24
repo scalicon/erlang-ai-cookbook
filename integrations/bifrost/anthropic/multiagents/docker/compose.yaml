@@ -63,9 +63,10 @@ services:
           -out server.pem >/dev/null 2>&1
         chmod 644 ca.pem server.pem
 
-  scalicon-anthropic-shell-multiagents:
+  scalicon-cookbook-bifrost-anthropic-multiagents:
     profiles: [request]
     pull_policy: never
+    init: true
     build:
       context: ..
       dockerfile: docker/Dockerfile

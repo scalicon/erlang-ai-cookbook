@@ -19,7 +19,7 @@ if [[ $# -gt 1 || ( $# == 1 && $1 != shell ) ]]; then
 fi
 
 provider=anthropic
-app=scalicon-anthropic-shell-multiagents
+app=scalicon-cookbook-bifrost-anthropic-multiagents
 BIFROST_MODEL=${ANTHROPIC_MODEL:-claude-haiku-5-5}
 
 if [[ -t 1 && -z ${NO_COLOR:-} ]]; then

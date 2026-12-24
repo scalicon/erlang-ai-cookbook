@@ -1,4 +1,4 @@
-# Anthropic Shell Multiagents
+# Anthropic Multiagents
 
 ![Three-agent pipeline started from ./run.sh with a task and no files, terminal demo](assets/shell-multiagents-task.gif)
 
@@ -6,17 +6,18 @@ A demo of a three-agent AI development pipeline on Erlang/OTP, built on
 [anthropic-sdk-erlang](https://github.com/scalicon/anthropic-sdk-erlang) 0.1.0.
 
 ```
-shell_multiagents_sup (one_for_one)
-├── agent_architect   ─┐
-├── agent_coder        ├─ gen_server (agent_worker), process name = role module
-├── agent_refactor    ─┘
-└── agent_orchestrator    gen_statem: idle → agent_architect → agent_coder → agent_refactor → idle
+multiagents_sup (one_for_one)
+├── multiagents_agent_architect   ─┐
+├── multiagents_agent_coder        ├─ gen_server (multiagents_agent_worker), process name = role module
+├── multiagents_agent_refactor    ─┘
+└── multiagents_agent_orchestrator    gen_statem: idle → architect → coder → refactor → idle
 ```
 
 The orchestrator sends an agent `cast {run, self(), Ref, Ctx}` and receives
 `{agent_result, Ref, {ok, Text} | {error, Reason}}`. The context `Ctx` grows
 with every step: `task` → `+plan` → `+code`. All SDK calls go through
-`llm_client:chat/2`.
+`multiagents_llm_client:chat/2`. Every module name starts with the project name,
+`multiagents`.
 
 ## Running
 
@@ -29,21 +30,21 @@ loaded into the node and can be called right after the run:
    existing files attached, then an empty task opens an Erlang shell.
 3. [Straight from the Erlang shell](#from-the-erlang-shell): `./run.sh shell`
    (through Bifrost) or `rebar3 shell` (directly, bypassing Bifrost), and
-   `shell_multiagents:run/1,2` is called by hand.
+   `multiagents:run/1,2` is called by hand.
 
 ### In Docker through Bifrost
 
-Needs Docker with Compose and Bash, no local Erlang. From the parent
-directory, `./run.sh` builds the image, starts the
+Needs Docker with Compose and Bash, no local Erlang. From the cookbook
+root, enter the project directory, then `./run.sh` builds the image, starts the
 [Bifrost AI Gateway](https://docs.getbifrost.ai/overview) behind NGINX with a
 temporary CA and asks for tasks:
 
 ```text
-shell_multiagents -- Anthropic Erlang SDK -- HTTPS --> NGINX -- HTTP --> Bifrost -- HTTPS --> Anthropic
+multiagents -- Anthropic Erlang SDK -- HTTPS --> NGINX -- HTTP --> Bifrost -- HTTPS --> Anthropic
 ```
 
 ```sh
-cd ..
+cd integrations/bifrost/anthropic/multiagents
 export ANTHROPIC_API_KEY=sk-ant-...
 ANTHROPIC_MODEL=claude-haiku-5-5 ./run.sh
 ```
@@ -52,7 +53,7 @@ Only Bifrost receives the provider key; the app container gets a placeholder.
 `ANTHROPIC_MODEL` overrides the model. Each task runs the three agents, prints
 the final answer and asks for the next task. An empty task opens an Erlang
 shell on the same node, where the generated modules are already loaded.
-`agent_cli:tasks().` in the shell goes back to the questions with the loaded
+`multiagents_agent_cli:tasks().` in the shell goes back to the questions with the loaded
 modules kept, so you can alternate between tasks and checks. Leaving the shell
 with `q().` stops the node and removes the Compose resources and the images
 acquired for the run; the printed `_checkout/audit/anthropic.*` directory keeps `run.log`
@@ -62,7 +63,7 @@ and `cleanup.log`. If cleanup fails, retry it with
 ### A task without files
 
 Answer `1`, or just press Enter, to the files question. The task is passed to
-`shell_multiagents:run/1`, and the agents write everything from scratch:
+`multiagents:run/1`, and the agents write everything from scratch:
 
 ```text
 Task (empty line for Erlang shell)> Write a calculator module with addition and subtraction.
@@ -82,8 +83,8 @@ Include files in the request?
 
 Task (empty line for Erlang shell)>
 Erlang shell: generated modules are loaded.
-  agent_cli:tasks().  asks for more tasks
-  q().                stops the node
+  multiagents_agent_cli:tasks().  asks for more tasks
+  q().                            stops the node
 Eshell V15.2.7.10 (press Ctrl+G to abort, type help(). for help)
 1> calculator:add(2, 3).
 5
@@ -101,7 +102,7 @@ the Erlang shell that opens, in the same container and on the same node.
 
 Answer `2` and enter one or more filenames separated by commas. Spaces around
 a name are ignored. Every name is checked first, then the task and the files
-are passed to `shell_multiagents:run/2`, which attaches their contents to the
+are passed to `multiagents:run/2`, which attaches their contents to the
 prompt of all three agents:
 
 ```text
@@ -124,8 +125,8 @@ Filenames> _generated/calculator.erl
 
 Task (empty line for Erlang shell)>
 Erlang shell: generated modules are loaded.
-  agent_cli:tasks().  asks for more tasks
-  q().                stops the node
+  multiagents_agent_cli:tasks().  asks for more tasks
+  q().                            stops the node
 Eshell V15.2.7.10 (press Ctrl+G to abort, type help(). for help)
 1> calculator:multiply(2, 3).
 6
@@ -150,7 +151,7 @@ the agents another task, return to the questions from the shell:
 ```erlang
 1> calculator:add(2, 3).
 5
-2> agent_cli:tasks().
+2> multiagents_agent_cli:tasks().
 
 Task (empty line for Erlang shell)> Add multiplication to the calculator.
 Include files in the request?
@@ -163,8 +164,8 @@ Filenames> _generated/calculator.erl
 
 Task (empty line for Erlang shell)>
 Erlang shell: generated modules are loaded.
-  agent_cli:tasks().  asks for more tasks
-  q().                stops the node
+  multiagents_agent_cli:tasks().  asks for more tasks
+  q().                            stops the node
 ok
 3> calculator:multiply(2, 3).
 6
@@ -174,7 +175,7 @@ ok
 | Command | What it does |
 | --- | --- |
 | empty task, or Ctrl-D, at `Task>` | Leaves the questions and shows the Erlang shell. |
-| `agent_cli:tasks().` in the shell | Goes back to `Task>`. The node keeps running, so everything loaded so far stays available. |
+| `multiagents_agent_cli:tasks().` in the shell | Goes back to `Task>`. The node keeps running, so everything loaded so far stays available. |
 | `q().` in the shell | Stops the node. In Docker this ends `./run.sh` and starts the cleanup. |
 
 You can alternate between tasks and checks as often as you like. Only `q().`
@@ -215,7 +216,7 @@ message.
 ### From the Erlang shell
 
 Here no questions are asked: the Erlang shell opens at once and you call
-`shell_multiagents:run/1,2` yourself. There are two ways to open it, and they
+`multiagents:run/1,2` yourself. There are two ways to open it, and they
 differ in where the requests go:
 
 | Command | Needs | Requests go |
@@ -224,7 +225,7 @@ differ in where the requests go:
 | `rebar3 shell` | Erlang/OTP 27+, rebar3 | Directly to the Anthropic API, **bypassing Bifrost**, with your own `ANTHROPIC_API_KEY`. |
 
 ```sh
-# through Bifrost, in Docker (run from the parent directory)
+# through Bifrost, in Docker
 export ANTHROPIC_API_KEY=sk-ant-...
 ./run.sh shell
 
@@ -237,15 +238,15 @@ Leave the shell with `q().`. The question loop is available locally as well:
 
 ```sh
 rebar3 compile
-ERL_LIBS=_build/default/lib erl -noshell -s agent_cli main
+ERL_LIBS=_build/default/lib erl -noshell -s multiagents_agent_cli main
 ```
 
-In the shell, `shell_multiagents:run/1` takes the task alone:
+In the shell, `multiagents:run/1` takes the task alone:
 
 ```erlang
 1> Task = "Write a calculator module that performs two operations: addition and subtraction.".
 "Write a calculator module that performs two operations: addition and subtraction."
-2> shell_multiagents:run(Task).
+2> multiagents:run(Task).
 [ORCHESTRATOR] Task accepted: Write a calculator module that performs two operations: addition and subtraction.
 [1/3 Architect] Analysing the task...
 {ok,#Ref<0.3686017222.1920729089.198412>}
@@ -263,10 +264,10 @@ In the shell, `shell_multiagents:run/1` takes the task alone:
 The final answer (the reviewed code and the list of changes) is printed right
 after the `Done` line, and the generated module is callable in the same shell
 as soon as `[HOT LOAD]` appears. The same result is also sent to the calling process as
-`{shell_multiagents, Ref, {ok, Binary}}`, so `flush().` shows it.
+`{multiagents, Ref, {ok, Binary}}`, so `flush().` shows it.
 
 To update existing files, pass them as the second argument:
-`shell_multiagents:run("Add multiplication to the calculator.", ["_generated/calculator.erl"])`.
+`multiagents:run("Add multiplication to the calculator.", ["_generated/calculator.erl"])`.
 
 `run/1` and `run/2` return immediately, so the shell is never blocked. Instead
 of `{ok, Ref}` they can return:
@@ -316,7 +317,7 @@ modules are still loaded.
 ```erlang
 %% Kill an agent mid-step: the orchestrator reports the step and returns to
 %% idle, and the supervisor restarts the agent.
-3> shell_multiagents:run("Write a stack module."), timer:sleep(500), exit(whereis(agent_architect), kill).
+3> multiagents:run("Write a stack module."), timer:sleep(500), exit(whereis(multiagents_agent_architect), kill).
 [ORCHESTRATOR] Failed at step 1/3 Architect: {agent_crashed,killed}
 
 %% An API error (missing key, 401, 429, timeout) is reported the same way:
@@ -327,7 +328,7 @@ modules are still loaded.
 
 The API key is read by the SDK from the `ANTHROPIC_API_KEY` environment
 variable. Everything else lives in the `env` section of
-`src/shell_multiagents.app.src` and applies to all three agents:
+`src/multiagents.app.src` and applies to all three agents:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -340,17 +341,17 @@ Each value is read on every request, so a change made at runtime takes effect
 from the next step, without a restart:
 
 ```erlang
-application:set_env(shell_multiagents, model, <<"claude-sonnet-5-5">>).
-application:set_env(shell_multiagents, max_tokens, 16000).
-application:set_env(shell_multiagents, recv_timeout, 600000).
+application:set_env(multiagents, model, <<"claude-sonnet-5-5">>).
+application:set_env(multiagents, max_tokens, 16000).
+application:set_env(multiagents, recv_timeout, 600000).
 ```
 
-To change a default permanently, edit `src/shell_multiagents.app.src` or pass a
+To change a default permanently, edit `src/multiagents.app.src` or pass a
 `sys.config` to the shell:
 
 ```erlang
 %% config/sys.config
-[{shell_multiagents, [{model, <<"claude-sonnet-5-5">>}, {max_tokens, 16000}]}].
+[{multiagents, [{model, <<"claude-sonnet-5-5">>}, {max_tokens, 16000}]}].
 ```
 
 ```sh
@@ -359,4 +360,4 @@ rebar3 shell --config config/sys.config
 
 ## License
 
-Apache-2.0, see [LICENSE](../../../../../LICENSE).
+Apache-2.0, see [LICENSE](../../../../LICENSE).

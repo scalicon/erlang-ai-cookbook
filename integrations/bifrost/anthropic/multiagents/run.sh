@@ -5,7 +5,7 @@ set -euo pipefail
 usage() {
     printf 'Usage: %s [shell]\n' "${0##*/}"
     printf '  ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL\n'
-    printf '  Asks for tasks and runs shell_multiagents behind the Bifrost gateway.\n'
+    printf '  Asks for tasks and runs multiagents behind the Bifrost gateway.\n'
     printf '  shell   open an Erlang shell instead of asking questions\n'
 }
 
@@ -99,7 +99,7 @@ initialization='Runtime directory creation'
 BIFROST_RUN_DIR="$root/_checkout/docker/anthropic.$run_id"
 mkdir "$BIFROST_RUN_DIR"
 # Created here so the bind mount belongs to the caller, not to the Docker daemon.
-(umask 022; mkdir -p "$root/shell_multiagents/_generated")
+(umask 022; mkdir -p "$root/_generated")
 project="scalicon-bifrost-anthropic-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
 BIFROST_CONFIG="$root/docker/$provider.json"
 BIFROST_UID=$(id -u)
@@ -144,9 +144,9 @@ printf '[3/4] Check HTTPS readiness\n'
 printf 'readiness=passed\n' >> "$audit/run.log"
 
 if [[ $# == 1 ]]; then
-    printf '[4/4] Erlang shell. Try: shell_multiagents:run("..."). Exit: q().\n'
+    printf '[4/4] Erlang shell. Try: multiagents:run("..."). Exit: q().\n'
     "${compose[@]}" run --rm --no-deps "$app" \
-        -eval '{ok, _} = application:ensure_all_started(shell_multiagents)'
+        -eval '{ok, _} = application:ensure_all_started(multiagents)'
 else
     printf '[4/4] Agent pipeline. Files are read from _generated/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
     "${compose[@]}" run --rm --no-deps "$app"

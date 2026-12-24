@@ -1,11 +1,11 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(agent_coder).
+-module(multiagents_agent_coder).
 
 -moduledoc "Step 2/3: writes code following the architect's plan.".
 
--behaviour(agent_worker).
+-behaviour(multiagents_agent_worker).
 
 -export([system/0, prompt/1]).
 
@@ -22,6 +22,6 @@ system() ->
       "English, including code comments.">>.
 
 -doc "Builds the user message from the original task and the architect's plan.".
--spec prompt(Ctx :: agent_worker:ctx()) -> iodata().
+-spec prompt(Ctx :: multiagents_agent_worker:ctx()) -> iodata().
 prompt(#{task := Task, plan := Plan}) ->
     [<<"Task:\n">>, Task, <<"\n\nImplementation plan:\n">>, Plan].

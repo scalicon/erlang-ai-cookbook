@@ -1,7 +1,7 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(generated_code).
+-module(multiagents_generated_code).
 
 -moduledoc """
 Extracts modules from the LLM response, writes them to `_generated/*.erl`,
@@ -51,7 +51,7 @@ write_module({match, [Name]}, Source) ->
 write_module(nomatch, _) ->
     false.
 
-%% Never let the LLM replace an existing module (agent_orchestrator, lists, ...):
+%% Never let the LLM replace an existing module (multiagents_agent_orchestrator, lists, ...):
 %% only modules previously loaded from _generated/ may be reloaded.
 load(Existing, Path) when Existing =:= non_existing; Existing =:= Path ->
     loaded(compile:file(Path, [binary, return_errors]), Path);

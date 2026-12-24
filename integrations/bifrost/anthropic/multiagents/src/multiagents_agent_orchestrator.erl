@@ -1,13 +1,13 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(agent_orchestrator).
+-module(multiagents_agent_orchestrator).
 
 -moduledoc """
 Pipeline coordinator.
 
-A `gen_statem` with the states `idle`, `agent_architect`, `agent_coder` and
-`agent_refactor`: the state name is the agent the orchestrator is waiting for.
+A `gen_statem` with the states `idle`, `multiagents_agent_architect`, `multiagents_agent_coder` and
+`multiagents_agent_refactor`: the state name is the agent the orchestrator is waiting for.
 Each agent is monitored while it works, so an API error, a crash or a timeout
 is reported with the failed step and the orchestrator returns to `idle`.
 """.
@@ -20,18 +20,18 @@ is reported with the failed step and the orchestrator returns to `idle`.
 %% How long to wait for one step; leaves headroom over recv_timeout and SDK retries.
 -define(STEP_TIMEOUT, 15 * 60 * 1000).
 
--type state() :: idle | agent_worker:agent().
+-type state() :: idle | multiagents_agent_worker:agent().
 -type data() ::
     undefined
     | #{
         ref := reference(),
         caller := pid(),
         gl := pid(),
-        ctx := agent_worker:ctx(),
+        ctx := multiagents_agent_worker:ctx(),
         mon => reference()
     }.
 
--doc "Starts the orchestrator registered as `agent_orchestrator`.".
+-doc "Starts the orchestrator registered as `multiagents_agent_orchestrator`.".
 -spec start_link() -> gen_statem:start_ret().
 start_link() ->
     gen_statem:start_link({local, ?MODULE}, ?MODULE, [], []).
@@ -42,7 +42,7 @@ Starts a pipeline run for `Task`.
 `Files` are `{Path, Content}` pairs of existing files; their contents are
 appended to the task, so every agent sees them. Progress is printed to
 `GroupLeader` and the final result is sent to `Caller` as
-`{shell_multiagents, Ref, Result}`. Returns `{error, {busy, Step}}` while another
+`{multiagents, Ref, Result}`. Returns `{error, {busy, Step}}` while another
 run is in progress.
 """.
 -spec run(
@@ -50,7 +50,7 @@ run is in progress.
     Files :: [{Path :: file:name_all(), Content :: binary()}],
     Caller :: pid(),
     GroupLeader :: pid()
-) -> {ok, reference()} | {error, {busy, agent_worker:agent()}}.
+) -> {ok, reference()} | {error, {busy, multiagents_agent_worker:agent()}}.
 run(Task, Files, Caller, GroupLeader) ->
     gen_statem:call(?MODULE, {run, Task, Files, Caller, GroupLeader}).
 
@@ -81,7 +81,7 @@ handle_event({call, From}, {run, Task, Files, Caller, GL}, idle, _) ->
         fun({Path, _}) -> log(GL, "\e[1m[ORCHESTRATOR]\e[0m Attached file: ~ts", [Path]) end,
         Files
     ),
-    dispatch(agent_architect, Data, [{reply, From, {ok, Ref}}]);
+    dispatch(multiagents_agent_architect, Data, [{reply, From, {ok, Ref}}]);
 handle_event({call, From}, {run, _, _, _, _}, Step, _) ->
     {keep_state_and_data, [{reply, From, {error, {busy, Step}}}]};
 handle_event(
@@ -142,7 +142,7 @@ finish({error, _} = Result, Data) ->
     reply(Result, Data).
 
 reply(Result, #{ref := Ref, caller := Caller}) ->
-    Caller ! {shell_multiagents, Ref, Result},
+    Caller ! {multiagents, Ref, Result},
     {next_state, idle, undefined}.
 
 save(Final) ->
@@ -153,7 +153,7 @@ save(Final) ->
 
 hot_load(Final, GL) ->
     %% A loader failure must not take the orchestrator down.
-    try generated_code:install(Final) of
+    try multiagents_generated_code:install(Final) of
         Outcomes -> lists:foreach(fun(Outcome) -> log_outcome(GL, Outcome) end, Outcomes)
     catch
         Class:Reason -> log(GL, "\e[31m[HOT LOAD]\e[0m ~0tp", [{Class, Reason}])
@@ -164,13 +164,13 @@ log_outcome(GL, {loaded, Module}) ->
 log_outcome(GL, {error, Path, Reason}) ->
     log(GL, "\e[31m[HOT LOAD]\e[0m ~ts not loaded: ~0tp", [Path, Reason]).
 
-step(agent_architect) ->
-    #{key => plan, next => agent_coder, label => "1/3 Architect", tag => "ARCHITECT",
+step(multiagents_agent_architect) ->
+    #{key => plan, next => multiagents_agent_coder, label => "1/3 Architect", tag => "ARCHITECT",
       progress => "Analysing the task..."};
-step(agent_coder) ->
-    #{key => code, next => agent_refactor, label => "2/3 Coder", tag => "CODER",
+step(multiagents_agent_coder) ->
+    #{key => code, next => multiagents_agent_refactor, label => "2/3 Coder", tag => "CODER",
       progress => "Writing code..."};
-step(agent_refactor) ->
+step(multiagents_agent_refactor) ->
     #{key => final, next => done, label => "3/3 Refactor", tag => "REFACTOR",
       progress => "Reviewing and improving..."}.
 

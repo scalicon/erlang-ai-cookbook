@@ -1,11 +1,11 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(agent_architect).
+-module(multiagents_agent_architect).
 
 -moduledoc "Step 1/3: analyses the task and returns a strict implementation plan.".
 
--behaviour(agent_worker).
+-behaviour(multiagents_agent_worker).
 
 -export([system/0, prompt/1]).
 
@@ -24,6 +24,6 @@ system() ->
       "Always respond in English.">>.
 
 -doc "Builds the user message from the original task.".
--spec prompt(Ctx :: agent_worker:ctx()) -> iodata().
+-spec prompt(Ctx :: multiagents_agent_worker:ctx()) -> iodata().
 prompt(#{task := Task}) ->
     [<<"Task:\n">>, Task].

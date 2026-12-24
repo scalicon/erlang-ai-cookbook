@@ -1,7 +1,7 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(shell_multiagents).
+-module(multiagents).
 
 -moduledoc "Public API of the pipeline, meant to be called from the Erlang shell.".
 
@@ -9,14 +9,14 @@
 
 -type error() ::
     bad_task
-    | {busy, agent_worker:agent()}
+    | {busy, multiagents_agent_worker:agent()}
     | {file_error, file:name_all(), file:posix() | badarg | terminated | system_limit}.
 
 -doc """
 Starts the pipeline for `Task` and returns immediately.
 
 Progress and the result are printed to the shell, and the calling process
-receives `{shell_multiagents, Ref, {ok, Binary} | {error, {Step, Reason}}}`.
+receives `{multiagents, Ref, {ok, Binary} | {error, {Step, Reason}}}`.
 """.
 -spec run(Task :: unicode:chardata()) -> {ok, reference()} | {error, error()}.
 run(Task) ->
@@ -36,7 +36,7 @@ run(Task, Files) ->
     start(unicode:characters_to_binary(Task), read_files(Files, [])).
 
 start(Task, {ok, Files}) when is_binary(Task), Task =/= <<>> ->
-    agent_orchestrator:run(Task, Files, self(), group_leader());
+    multiagents_agent_orchestrator:run(Task, Files, self(), group_leader());
 start(_, {error, _} = Error) ->
     Error;
 start(_, _) ->

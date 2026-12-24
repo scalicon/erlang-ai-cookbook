@@ -5,7 +5,7 @@ set -euo pipefail
 usage() {
     printf 'Usage: %s [shell]\n' "${0##*/}"
     printf '  ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL\n'
-    printf '  Asks for tasks and runs shell_multiagents in Docker, straight to the Anthropic API.\n'
+    printf '  Asks for tasks and runs multiagents in Docker, straight to the Anthropic API.\n'
     printf '  shell   open an Erlang shell instead of asking questions\n'
 }
 
@@ -92,7 +92,7 @@ audit=$(mktemp -d "$root/_checkout/audit/anthropic.XXXXXXXX")
 run_id=${audit##*.}
 initialization='Runtime directory creation'
 # Created here so the bind mount belongs to the caller, not to the Docker daemon.
-(umask 022; mkdir -p "$root/shell_multiagents/_generated")
+(umask 022; mkdir -p "$root/_generated")
 project="scalicon-anthropic-multiagents-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
 APP_UID=$(id -u)
 APP_GID=$(id -g)
@@ -120,9 +120,9 @@ printf '%s\n' "$app_ref" >> "$audit/images.attempted"
 
 # The key goes to this one command only, as an environment variable of the container.
 if [[ $# == 1 ]]; then
-    printf '[2/2] Erlang shell. Try: shell_multiagents:run("..."). Exit: q().\n'
+    printf '[2/2] Erlang shell. Try: multiagents:run("..."). Exit: q().\n'
     ANTHROPIC_API_KEY=$key "${compose[@]}" run --rm --no-deps "$app" \
-        -eval '{ok, _} = application:ensure_all_started(shell_multiagents)'
+        -eval '{ok, _} = application:ensure_all_started(multiagents)'
 else
     printf '[2/2] Agent pipeline. Files are read from _generated/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
     ANTHROPIC_API_KEY=$key "${compose[@]}" run --rm --no-deps "$app"

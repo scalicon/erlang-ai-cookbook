@@ -1,11 +1,11 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(agent_refactor).
+-module(multiagents_agent_refactor).
 
 -moduledoc "Step 3/3: reviews and refactors the code, returning the final version.".
 
--behaviour(agent_worker).
+-behaviour(multiagents_agent_worker).
 
 -export([system/0, prompt/1]).
 
@@ -22,6 +22,6 @@ system() ->
       "Always respond in English, including code comments.">>.
 
 -doc "Builds the user message from the original task and the coder's output.".
--spec prompt(Ctx :: agent_worker:ctx()) -> iodata().
+-spec prompt(Ctx :: multiagents_agent_worker:ctx()) -> iodata().
 prompt(#{task := Task, code := Code}) ->
     [<<"Original task:\n">>, Task, <<"\n\nCode to review:\n">>, Code].

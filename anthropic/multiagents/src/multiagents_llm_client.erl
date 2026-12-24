@@ -1,7 +1,7 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(llm_client).
+-module(multiagents_llm_client).
 
 -moduledoc """
 The only place that calls the Anthropic SDK.
@@ -9,7 +9,7 @@ The only place that calls the Anthropic SDK.
 The SDK itself reads `ANTHROPIC_API_KEY`; if the key is missing,
 `anthropic_client:new/1` returns `{error, Binary}` and the step fails with a
 clear error. The model, `max_tokens`, and `recv_timeout` come
-from the `shell_multiagents` application environment.
+from the `multiagents` application environment.
 """.
 
 -export([chat/2]).
@@ -47,5 +47,5 @@ result({error, _} = Error) ->
     Error.
 
 env(Key) ->
-    {ok, Value} = application:get_env(shell_multiagents, Key),
+    {ok, Value} = application:get_env(multiagents, Key),
     Value.

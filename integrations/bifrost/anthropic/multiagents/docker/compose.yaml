@@ -82,7 +82,7 @@ services:
       HOME: /tmp
     volumes:
       - ${BIFROST_RUN_DIR}/ca.pem:/run/bifrost/ca.pem:ro
-      - ../_generated:/app/_generated
+      - ../_checkout/anthropic/multiagents:/app/_checkout/anthropic/multiagents
     entrypoint:
       - erl
       - -multiagents

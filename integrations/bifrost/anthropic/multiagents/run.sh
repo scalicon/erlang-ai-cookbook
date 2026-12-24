@@ -99,7 +99,7 @@ initialization='Runtime directory creation'
 BIFROST_RUN_DIR="$root/_checkout/docker/anthropic.$run_id"
 mkdir "$BIFROST_RUN_DIR"
 # Created here so the bind mount belongs to the caller, not to the Docker daemon.
-(umask 022; mkdir -p "$root/_generated")
+(umask 022; mkdir -p "$root/_checkout/anthropic/multiagents")
 project="scalicon-bifrost-anthropic-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
 BIFROST_CONFIG="$root/docker/$provider.json"
 BIFROST_UID=$(id -u)
@@ -148,6 +148,6 @@ if [[ $# == 1 ]]; then
     "${compose[@]}" run --rm --no-deps "$app" \
         -eval '{ok, _} = application:ensure_all_started(multiagents)'
 else
-    printf '[4/4] Agent pipeline. Files are read from _generated/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
+    printf '[4/4] Agent pipeline. Files are read from _checkout/anthropic/multiagents/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
     "${compose[@]}" run --rm --no-deps "$app"
 fi

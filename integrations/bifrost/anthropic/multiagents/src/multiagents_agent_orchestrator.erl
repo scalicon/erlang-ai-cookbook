@@ -146,7 +146,8 @@ reply(Result, #{ref := Ref, caller := Caller}) ->
     {next_state, idle, undefined}.
 
 save(Final) ->
-    Path = lists:concat(["_generated/result_", erlang:system_time(second), ".md"]),
+    Name = lists:concat(["result_", erlang:system_time(second), ".md"]),
+    Path = filename:join(multiagents_generated_code:dir(), Name),
     ok = filelib:ensure_dir(Path),
     ok = file:write_file(Path, Final),
     Path.

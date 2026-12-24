@@ -1,0 +1,17 @@
+%% Copyright (c) 2026 SCALICON INC.
+%% SPDX-License-Identifier: Apache-2.0
+
+{application, shell_multiagents, [
+    {description, "Multi-agent development pipeline demo (Architect -> Coder -> Refactor)"},
+    {vsn, "0.1.0"},
+    {registered, [shell_multiagents_sup, agent_orchestrator, agent_architect, agent_coder, agent_refactor]},
+    {mod, {shell_multiagents_app, []}},
+    {applications, [kernel, stdlib, compiler, anthropic]},
+    {env, [
+        {model, <<"claude-opus-5-5">>},
+        {max_tokens, 8000},
+        %% ms to wait for the API response of a single call
+        {recv_timeout, 300000}
+    ]},
+    {modules, []}
+]}.

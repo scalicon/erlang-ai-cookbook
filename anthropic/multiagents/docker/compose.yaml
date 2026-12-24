@@ -1,0 +1,30 @@
+name: scalicon-anthropic-multiagents
+
+services:
+  scalicon-cookbook-anthropic-multiagents:
+    pull_policy: never
+    init: true
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      labels:
+        org.scalicon.anthropic-multiagents.project: ${COMPOSE_PROJECT_NAME}
+      args:
+        APP: shell_multiagents
+    user: "${APP_UID:-0}:${APP_GID:-0}"
+    environment:
+      # Passed through from the caller's environment; never written to a file.
+      ANTHROPIC_API_KEY:
+      ERL_LIBS: /app/_build/default/lib
+      ERL_CRASH_DUMP: /dev/null
+      HOME: /tmp
+    volumes:
+      - ../shell_multiagents/_generated:/app/_generated
+    entrypoint:
+      - erl
+      - -shell_multiagents
+      - model
+      - '<<"${APP_MODEL}">>'
+    # Question-and-answer mode; +Bd lets Ctrl-C stop the node. run.sh replaces
+    # this command to open an Erlang shell instead.
+    command: [-noshell, +Bd, -s, agent_cli, main]

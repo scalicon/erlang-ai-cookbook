@@ -1,0 +1,8 @@
+**
+!docker
+!docker/Dockerfile
+!shell_multiagents
+!shell_multiagents/rebar.config
+!shell_multiagents/rebar.lock
+!shell_multiagents/src
+!shell_multiagents/src/**

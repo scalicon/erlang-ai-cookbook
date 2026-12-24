@@ -17,7 +17,7 @@ services:
       ERL_CRASH_DUMP: /dev/null
       HOME: /tmp
     volumes:
-      - ../_generated:/app/_generated
+      - ../_checkout/anthropic/multiagents:/app/_checkout/anthropic/multiagents
     entrypoint:
       - erl
       - -multiagents

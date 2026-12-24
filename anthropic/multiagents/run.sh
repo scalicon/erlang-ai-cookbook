@@ -92,7 +92,7 @@ audit=$(mktemp -d "$root/_checkout/audit/anthropic.XXXXXXXX")
 run_id=${audit##*.}
 initialization='Runtime directory creation'
 # Created here so the bind mount belongs to the caller, not to the Docker daemon.
-(umask 022; mkdir -p "$root/_generated")
+(umask 022; mkdir -p "$root/_checkout/anthropic/multiagents")
 project="scalicon-anthropic-multiagents-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
 APP_UID=$(id -u)
 APP_GID=$(id -g)
@@ -124,6 +124,6 @@ if [[ $# == 1 ]]; then
     ANTHROPIC_API_KEY=$key "${compose[@]}" run --rm --no-deps "$app" \
         -eval '{ok, _} = application:ensure_all_started(multiagents)'
 else
-    printf '[2/2] Agent pipeline. Files are read from _generated/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
+    printf '[2/2] Agent pipeline. Files are read from _checkout/anthropic/multiagents/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
     ANTHROPIC_API_KEY=$key "${compose[@]}" run --rm --no-deps "$app"
 fi

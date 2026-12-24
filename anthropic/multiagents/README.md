@@ -77,7 +77,7 @@ Include files in the request?
 [CODER DONE] 8826 bytes
 [3/3 Refactor] Reviewing and improving...
 [REFACTOR DONE] 11390 bytes
-[ORCHESTRATOR] Done. Result saved to _generated/result_1797587931.md
+[ORCHESTRATOR] Done. Result saved to _checkout/anthropic/multiagents/result_1797587931.md
 [HOT LOAD] module calculator loaded, ready to call
 
 Task (empty line for Erlang shell)>
@@ -91,7 +91,7 @@ Eshell V15.2.7.10 (press Ctrl+G to abort, type help(). for help)
 ```
 
 The final answer (the reviewed code and the list of changes) is printed
-between the `Done` and `HOT LOAD` lines and saved to `_generated/`. Press
+between the `Done` and `HOT LOAD` lines and saved to `_checkout/anthropic/multiagents/`. Press
 Enter on an empty task, and the generated `calculator` module is callable in
 the Erlang shell that opens, in the same container and on the same node.
 
@@ -110,16 +110,16 @@ Include files in the request?
   1) No
   2) Enter filenames separated by commas
 > 2
-Filenames> _generated/calculator.erl
+Filenames> _checkout/anthropic/multiagents/calculator.erl
 [ORCHESTRATOR] Task accepted: Add multiplication to the calculator.
-[ORCHESTRATOR] Attached file: _generated/calculator.erl
+[ORCHESTRATOR] Attached file: _checkout/anthropic/multiagents/calculator.erl
 [1/3 Architect] Analysing the task...
 [ARCHITECT DONE] 3120 bytes
 [2/3 Coder] Writing code...
 [CODER DONE] 5304 bytes
 [3/3 Refactor] Reviewing and improving...
 [REFACTOR DONE] 6872 bytes
-[ORCHESTRATOR] Done. Result saved to _generated/result_1797686008.md
+[ORCHESTRATOR] Done. Result saved to _checkout/anthropic/multiagents/result_1797686008.md
 [HOT LOAD] module calculator loaded, ready to call
 
 Task (empty line for Erlang shell)>
@@ -135,8 +135,8 @@ Eshell V15.2.7.10 (press Ctrl+G to abort, type help(). for help)
 The updated module replaces the old `calculator` on the node (it is reloaded),
 so the shell already runs the new version with the added function.
 
-Names are relative to the application directory. In Docker only `_generated/`
-is mounted from the host, so that is where your own files have to be; files
+Names are relative to the application directory. In Docker only
+`_checkout/anthropic/multiagents/` is mounted from the host, so that is where your own files have to be; files
 elsewhere on the host do not exist for the container. What the agents do with
 the files is described in [Updating existing files](#updating-existing-files).
 
@@ -157,7 +157,7 @@ Include files in the request?
   1) No
   2) Enter filenames separated by commas
 > 2
-Filenames> _generated/calculator.erl
+Filenames> _checkout/anthropic/multiagents/calculator.erl
 ...
 [HOT LOAD] module calculator loaded, ready to call
 
@@ -179,7 +179,7 @@ ok
 
 You can alternate between tasks and checks as often as you like. Only `q().`
 ends the session: after it the container is gone and the loaded modules with
-it, while the sources remain in `_generated/` on the host and can be attached
+it, while the sources remain in `_checkout/anthropic/multiagents/` on the host and can be attached
 to a later `./run.sh` as files.
 
 ### Errors in the question mode
@@ -191,7 +191,7 @@ question is asked again.
 | --- | --- | --- |
 | `Answer 1 or 2.` | The answer to the files question was something else. | The files question is repeated. |
 | `No filenames were given.` | Answer `2`, then an empty line or only commas. | The files question is repeated. |
-| `File does not exist: <name>` | The name is not an existing regular file: a typo, a directory, or a host path outside `_generated/` in Docker. Printed once for every such name. | Nothing is started, even if the other names are fine. The files question is repeated. |
+| `File does not exist: <name>` | The name is not an existing regular file: a typo, a directory, or a host path outside `_checkout/anthropic/multiagents/` in Docker. Printed once for every such name. | Nothing is started, even if the other names are fine. The files question is repeated. |
 | `The pipeline was not started: {file_error,<name>,<reason>}` | The file exists but cannot be read, for example `eacces` for missing permissions. | The task question is asked again. |
 | `The pipeline was not started: bad_task` | The task is not valid Unicode text. | The task question is asked again. |
 
@@ -254,7 +254,7 @@ In the shell, `multiagents:run/1` takes the task alone:
 [CODER DONE] 8826 bytes
 [3/3 Refactor] Reviewing and improving...
 [REFACTOR DONE] 11390 bytes
-[ORCHESTRATOR] Done. Result saved to _generated/result_1797587931.md
+[ORCHESTRATOR] Done. Result saved to _checkout/anthropic/multiagents/result_1797587931.md
 [HOT LOAD] module calculator loaded, ready to call
 3> calculator:add(2, 3).
 5
@@ -266,7 +266,7 @@ as soon as `[HOT LOAD]` appears. The same result is also sent to the calling pro
 `{multiagents, Ref, {ok, Binary}}`, so `flush().` shows it.
 
 To update existing files, pass them as the second argument:
-`multiagents:run("Add multiplication to the calculator.", ["_generated/calculator.erl"])`.
+`multiagents:run("Add multiplication to the calculator.", ["_checkout/anthropic/multiagents/calculator.erl"])`.
 
 `run/1` and `run/2` return immediately, so the shell is never blocked. Instead
 of `{ok, Ref}` they can return:
@@ -285,9 +285,9 @@ Without files every run starts from scratch. To change existing code, answer
 prompt of all three agents.
 
 The agents are told to keep everything the task does not ask to change and to
-return the complete module, which then replaces `_generated/calculator.erl`
+return the complete module, which then replaces `_checkout/anthropic/multiagents/calculator.erl`
 and is reloaded. The source files themselves are never modified: the result
-always goes to `_generated/`.
+always goes to `_checkout/anthropic/multiagents/`.
 
 If a file cannot be read, nothing is started and the error is printed (see
 [Errors in the question mode](#errors-in-the-question-mode)).
@@ -295,7 +295,7 @@ If a file cannot be read, nothing is started and the error is printed (see
 ## Hot code loading
 
 Every ` ```erlang ` block containing `-module(...)` in the final answer is
-written to `_generated/<module>.erl`, compiled and loaded into the node right
+written to `_checkout/anthropic/multiagents/<module>.erl`, compiled and loaded into the node right
 away:
 
 ```erlang

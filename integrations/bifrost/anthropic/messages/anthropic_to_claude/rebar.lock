@@ -1,0 +1,15 @@
+{"1.2.0",
+[{<<"anthropic">>,
+  {git,"https://github.com/scalicon/anthropic-sdk-erlang",
+       {ref,"1695ebd9e93b3c9b10988515b591f4bfc54f1953"}},
+  0},
+ {<<"cowlib">>,{pkg,<<"cowlib">>,<<"2.23.0">>},2},
+ {<<"gun">>,{pkg,<<"gun">>,<<"2.9.0">>},1}]}.
+[
+{pkg_hash,[
+ {<<"cowlib">>, <<"92D004B11375F6C0963B69005C1AE5A12A1513681D0C37A8067E9A72646AF536">>},
+ {<<"gun">>, <<"0523AD4D35E6E95CEADFAC28241F0B428F9BAB16582E706EF843A7406011D211">>}]},
+{pkg_hash_ext,[
+ {<<"cowlib">>, <<"3FAF937A79B7786DAAC055AC16A281B3136EE5CB890406815D20F7A75302450D">>},
+ {<<"gun">>, <<"1C4243C292EE16D68ED77018AEDDD2CB48349D81A09DC290FAEB21E26B7391F0">>}]}
+].

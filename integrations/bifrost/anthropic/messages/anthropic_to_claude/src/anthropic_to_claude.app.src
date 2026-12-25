@@ -1,0 +1,10 @@
+%% Copyright (c) 2026 SCALICON INC.
+%% SPDX-License-Identifier: Apache-2.0
+
+{application, anthropic_to_claude, [
+    {description, "Anthropic Erlang SDK through Bifrost to Anthropic Claude"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {applications, [kernel, stdlib, anthropic]},
+    {licenses, ["Apache-2.0"]}
+]}.

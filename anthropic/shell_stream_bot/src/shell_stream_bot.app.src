@@ -1,8 +1,9 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
-{application, stream_chat, [
-    {description, "Terminal chat with Claude that streams answers and remembers the conversation"},
+{application, shell_stream_bot, [
+    {description,
+        "Anthropic Erlang Shell Stream Bot with Claude that streams answers and remembers the conversation"},
     {vsn, "0.1.0"},
     {registered, []},
     {applications, [kernel, stdlib, anthropic]},

@@ -13,7 +13,7 @@ cleanup_project() (
 
     project=$(sed -n 's/^project=//p' "$audit/run.log")
     APP_MODEL=$(sed -n 's/^model=//p' "$audit/run.log")
-    if [[ ! $project =~ ^scalicon-anthropic-stream-chat-[a-z0-9]+$ ]]; then
+    if [[ ! $project =~ ^scalicon-anthropic-erlang-shell-stream-bot-[a-z0-9]+$ ]]; then
         printf 'Invalid project in the audit directory.\n' >&2
         exit 2
     fi
@@ -52,7 +52,7 @@ cleanup_project() (
         fi
     done < "$audit/image-refs"
 
-    if built=$(docker image ls --all --no-trunc --quiet --filter "label=org.scalicon.anthropic-stream-chat.project=$project"); then
+    if built=$(docker image ls --all --no-trunc --quiet --filter "label=org.scalicon.anthropic-erlang-shell-stream-bot.project=$project"); then
         while IFS= read -r image_id; do
             if [[ -n $image_id ]]; then
                 printf '%s -\n' "$image_id" >> "$audit/images.observed"

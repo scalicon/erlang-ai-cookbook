@@ -1,27 +1,27 @@
-# Anthropic Stream Chat
+# Anthropic Erlang Shell Stream Bot
 
-![Two questions and streamed answers in the chat started from ./run.sh, terminal demo](assets/shell-stream-chat.gif)
+![Two questions and streamed answers in the Erlang Shell Stream Bot started from ./run.sh, terminal demo](assets/shell_stream_bot.gif)
 
-A terminal chat with Claude on Erlang/OTP with streamed answers, built on
+An Erlang Shell Bot that streams the answers of Claude to the terminal, built on
 [anthropic-sdk-erlang](https://github.com/scalicon/anthropic-sdk-erlang) 0.1.0.
 Type a message and watch the answer appear while Claude writes it. Claude sees
 the whole conversation with every message.
 
 ```text
-stream_chat_cli -- stream_chat:send/3 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
-       ^                    |
-       +-- text fragments --+
+shell_stream_bot_cli -- shell_stream_bot:send/3 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
+         ^                        |
+         +---- text fragments ----+
 ```
 
-[Anthropic Chat](../chat/) is the same chat without streaming: it prints each
-answer as a whole.
+[Anthropic Erlang Shell Bot](../shellbot/) is the same bot without streaming: it
+prints each answer as a whole.
 
 ## Running
 
 Needs Docker with Compose and Bash, no local Erlang. From the cookbook root:
 
 ```sh
-cd anthropic/stream_chat
+cd anthropic/shell_stream_bot
 export ANTHROPIC_API_KEY=sk-ant-...
 ./run.sh
 ```
@@ -52,8 +52,8 @@ ANTHROPIC_MODEL=claude-opus-5-5 ./run.sh
 | Ctrl+Up and Ctrl+Down | Move between the lines of the message. |
 | Up and Down | Bring back the messages sent earlier. |
 | an empty message | Asks for a message again. |
-| `/exit` | Ends the chat. |
-| Ctrl-C | Stops the chat at once, also in the middle of an answer. |
+| `/exit` | Stops the bot. |
+| Ctrl-C | Stops the bot at once, also in the middle of an answer. |
 
 Shift+Enter works in terminals that send `Esc Enter` for it, such as the
 terminal of JetBrains IDEs. Most others send the same code as for Enter; use
@@ -63,11 +63,11 @@ Pasted text with several lines is sent as a separate message for every line.
 
 ## Streaming
 
-`stream_chat:send/3` takes the message, the history and a function that is
+`shell_stream_bot:send/3` takes the message, the history and a function that is
 called with every fragment of text:
 
 ```erlang
-stream_chat:send(<<"Hello!">>, [], fun io:put_chars/1).
+shell_stream_bot:send(<<"Hello!">>, [], fun io:put_chars/1).
 ```
 
 It opens the stream with `anthropic_client_messages:stream/2` and reads it event
@@ -84,18 +84,18 @@ The client and the stream are closed after every answer, also after a failure.
 
 ## History
 
-The Messages API is stateless, so `stream_chat:send/3` sends all previous
+The Messages API is stateless, so `shell_stream_bot:send/3` sends all previous
 messages and answers with each new one. The history lives only in the memory of
-the running chat: it is not written to disk, and every `./run.sh` starts a new
+the running bot: it is not written to disk, and every `./run.sh` starts a new
 conversation.
 
 The number of input tokens, and the price of a message, grow with the length of
 the conversation. When it no longer fits the context window of the model, the
-API returns an error; start a new chat then.
+API returns an error; restart the bot then.
 
 ## Errors
 
-A failed request does not end the chat. The reason is printed, the message is
+A failed request does not stop the bot. The reason is printed, the message is
 left out of the history, and you can send it again:
 
 ```text
@@ -123,18 +123,18 @@ unexpected characters, there is no terminal, or Docker is not running.
 ## Docker resources
 
 The key is passed to the container as an environment variable and is not written
-to any file. When the chat ends, the Compose resources and the images acquired
+to any file. When the bot stops, the Compose resources and the images acquired
 for the run are removed. The printed `_checkout/audit/anthropic.*` directory
 keeps `run.log` and `cleanup.log`, without the messages. If cleanup fails, retry
 it with `bash docker/cleanup.sh <that directory>`.
 
-One checkout runs one chat at a time; a second `./run.sh` stops with a lock
-message. If a killed run left the lock behind, make sure that no chat is running
+One checkout runs one bot at a time; a second `./run.sh` stops with a lock
+message. If a killed run left the lock behind, make sure that no bot is running
 and remove `_checkout/docker/operation.lock`.
 
 ## Configuration
 
-The `env` section of `src/stream_chat.app.src`:
+The `env` section of `src/shell_stream_bot.app.src`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |

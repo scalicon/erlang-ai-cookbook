@@ -17,3 +17,4 @@ _build/
 _checkouts/
 _checkout
 .DS_Store
+.idea

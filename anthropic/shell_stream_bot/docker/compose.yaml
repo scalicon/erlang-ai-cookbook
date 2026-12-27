@@ -1,14 +1,14 @@
-name: scalicon-anthropic-stream-chat
+name: scalicon-anthropic-erlang-shell-stream-bot
 
 services:
-  scalicon-cookbook-anthropic-stream-chat:
+  scalicon-cookbook-anthropic-erlang-shell-stream-bot:
     pull_policy: never
     init: true
     build:
       context: ..
       dockerfile: docker/Dockerfile
       labels:
-        org.scalicon.anthropic-stream-chat.project: ${COMPOSE_PROJECT_NAME}
+        org.scalicon.anthropic-erlang-shell-stream-bot.project: ${COMPOSE_PROJECT_NAME}
     user: "${APP_UID:-0}:${APP_GID:-0}"
     environment:
       # Passed through from the caller's environment; never written to a file.
@@ -20,8 +20,8 @@ services:
       LANG: C.UTF-8
     entrypoint:
       - erl
-      - -stream_chat
+      - -shell_stream_bot
       - model
       - '<<"${APP_MODEL}">>'
-    # stream_chat_cli starts the line editor itself; +Bd lets Ctrl-C stop the node.
-    command: [-noshell, +Bd, -s, stream_chat_cli, main]
+    # shell_stream_bot_cli starts the line editor itself; +Bd lets Ctrl-C stop the node.
+    command: [-noshell, +Bd, -s, shell_stream_bot_cli, main]

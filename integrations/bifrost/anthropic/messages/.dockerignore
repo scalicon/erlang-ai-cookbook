@@ -1,0 +1,8 @@
+**
+!docker
+!docker/Dockerfile
+!anthropic_to_claude
+!anthropic_to_claude/rebar.config
+!anthropic_to_claude/rebar.lock
+!anthropic_to_claude/src
+!anthropic_to_claude/src/**

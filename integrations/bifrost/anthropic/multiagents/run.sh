@@ -148,6 +148,6 @@ if [[ $# == 1 ]]; then
     "${compose[@]}" run --rm --no-deps "$app" \
         -eval '{ok, _} = application:ensure_all_started(multiagents)'
 else
-    printf '[4/4] Agent pipeline. Files are read from _checkout/anthropic/multiagents/. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
+    printf '[4/4] Agent pipeline. Files are read from _checkout/anthropic/multiagents/. New line: Shift+Enter or Ctrl-J. Ctrl-C stops a run. An empty task opens an Erlang shell.\n'
     "${compose[@]}" run --rm --no-deps "$app"
 fi

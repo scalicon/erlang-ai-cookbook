@@ -1,0 +1,27 @@
+name: scalicon-anthropic-stream-chat
+
+services:
+  scalicon-cookbook-anthropic-stream-chat:
+    pull_policy: never
+    init: true
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      labels:
+        org.scalicon.anthropic-stream-chat.project: ${COMPOSE_PROJECT_NAME}
+    user: "${APP_UID:-0}:${APP_GID:-0}"
+    environment:
+      # Passed through from the caller's environment; never written to a file.
+      ANTHROPIC_API_KEY:
+      ERL_LIBS: /app/_build/default/lib
+      ERL_CRASH_DUMP: /dev/null
+      HOME: /tmp
+      # The line editor needs a UTF-8 locale to place the cursor in Unicode text.
+      LANG: C.UTF-8
+    entrypoint:
+      - erl
+      - -stream_chat
+      - model
+      - '<<"${APP_MODEL}">>'
+    # stream_chat_cli starts the line editor itself; +Bd lets Ctrl-C stop the node.
+    command: [-noshell, +Bd, -s, stream_chat_cli, main]

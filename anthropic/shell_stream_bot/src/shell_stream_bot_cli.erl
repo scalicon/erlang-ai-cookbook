@@ -25,7 +25,7 @@ main() ->
     application:set_env([
         {stdlib, [
             {shell_slogan, ""},
-            {shell_keymap, #{normal => keys()}},
+            {shell_keymap, #{normal => #{"\n" => new_line}}},
             {shell_multiline_prompt, ""}
         ]}
     ]),
@@ -50,23 +50,6 @@ collect_message(_, Input) ->
 %% ================================
 %% Internal functions
 %% ================================
-
--doc """
-Returns the keys that differ from the default key map of the line editor.
-
-Shift+Enter arrives as Esc Enter, which starts a new line by default. Ctrl-J
-does the same in terminals that do not distinguish Shift+Enter from Enter. The
-other keys call tools for Erlang code, useless in a conversation.
-""".
--spec keys() -> #{string() => new_line | none}.
-keys() ->
-    #{
-        "\n" => new_line,
-        "\^O" => none,
-        "\eo" => none,
-        "\eh" => none,
-        "\er" => none
-    }.
 
 -doc """
 Runs the conversation until `/exit` and stops the node.

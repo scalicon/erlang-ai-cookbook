@@ -5,8 +5,8 @@ set -euo pipefail
 usage() {
     printf 'Usage: %s\n' "${0##*/}"
     printf '  ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL\n'
-    printf '  Opens a chat with Claude in Docker, straight to the Anthropic API.\n'
-    printf '  The history is kept until the chat ends: /exit or Ctrl-C.\n'
+    printf '  Opens the Erlang Shell Bot in Docker, straight to the Anthropic API.\n'
+    printf '  The history is kept until the bot stops: /exit or Ctrl-C.\n'
 }
 
 if [[ $# == 1 && $1 == --help ]]; then
@@ -18,7 +18,7 @@ if [[ $# != 0 ]]; then
     exit 2
 fi
 
-app=scalicon-cookbook-anthropic-chat
+app=scalicon-cookbook-anthropic-erlang-shellbot
 APP_MODEL=${ANTHROPIC_MODEL:-claude-haiku-5-5}
 
 if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
@@ -90,7 +90,7 @@ acquire_operation_lock || exit 1
 mkdir -p "$root/_checkout/audit"
 audit=$(mktemp -d "$root/_checkout/audit/anthropic.XXXXXXXX")
 run_id=${audit##*.}
-project="scalicon-anthropic-chat-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
+project="scalicon-anthropic-erlang-shellbot-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
 APP_UID=$(id -u)
 APP_GID=$(id -g)
 export APP_MODEL APP_UID APP_GID
@@ -116,5 +116,5 @@ printf '%s\n' "$app_ref" >> "$audit/images.attempted"
 "${compose[@]}" build "$app"
 
 # The key goes to this one command only, as an environment variable of the container.
-printf '[2/2] Chat with %s. New line: Shift+Enter or Ctrl-J. Exit: /exit or Ctrl-C.\n' "$APP_MODEL"
+printf '[2/2] Erlang Shell Bot with %s. New line: Shift+Enter or Ctrl-J. Exit: /exit or Ctrl-C.\n' "$APP_MODEL"
 ANTHROPIC_API_KEY=$key "${compose[@]}" run --rm --no-deps "$app"

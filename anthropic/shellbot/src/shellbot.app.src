@@ -1,8 +1,8 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
-{application, chat, [
-    {description, "Terminal chat with Claude that remembers the conversation"},
+{application, shellbot, [
+    {description, "Anthropic Erlang Shell Bot with Claude that remembers the conversation"},
     {vsn, "0.1.0"},
     {registered, []},
     {applications, [kernel, stdlib, anthropic]},

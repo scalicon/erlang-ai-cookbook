@@ -1,14 +1,14 @@
-name: scalicon-anthropic-chat
+name: scalicon-anthropic-erlang-shellbot
 
 services:
-  scalicon-cookbook-anthropic-chat:
+  scalicon-cookbook-anthropic-erlang-shellbot:
     pull_policy: never
     init: true
     build:
       context: ..
       dockerfile: docker/Dockerfile
       labels:
-        org.scalicon.anthropic-chat.project: ${COMPOSE_PROJECT_NAME}
+        org.scalicon.anthropic-erlang-shellbot.project: ${COMPOSE_PROJECT_NAME}
     user: "${APP_UID:-0}:${APP_GID:-0}"
     environment:
       # Passed through from the caller's environment; never written to a file.
@@ -20,8 +20,8 @@ services:
       LANG: C.UTF-8
     entrypoint:
       - erl
-      - -chat
+      - -shellbot
       - model
       - '<<"${APP_MODEL}">>'
-    # chat_cli starts the line editor itself; +Bd lets Ctrl-C stop the node.
-    command: [-noshell, +Bd, -s, chat_cli, main]
+    # shellbot_cli starts the line editor itself; +Bd lets Ctrl-C stop the node.
+    command: [-noshell, +Bd, -s, shellbot_cli, main]

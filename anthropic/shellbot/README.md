@@ -1,14 +1,14 @@
-# Anthropic Chat
+# Anthropic Erlang Shell Bot
 
-![Two questions and answers in the chat started from ./run.sh, terminal demo](assets/shell-chat.gif)
+![Two questions and answers in the Erlang Shell Bot started from ./run.sh, terminal demo](assets/shellbot.gif)
 
-A terminal chat with Claude on Erlang/OTP, built on
+An Erlang Shell Bot that talks to Claude in the terminal, built on
 [anthropic-sdk-erlang](https://github.com/scalicon/anthropic-sdk-erlang) 0.1.0.
 Type a message, get the answer in the same terminal, and keep talking: Claude
 sees the whole conversation with every message.
 
 ```text
-chat_cli -- chat:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
+shellbot_cli -- shellbot:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
 ```
 
 ## Running
@@ -16,7 +16,7 @@ chat_cli -- chat:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
 Needs Docker with Compose and Bash, no local Erlang. From the cookbook root:
 
 ```sh
-cd anthropic/chat
+cd anthropic/shellbot
 export ANTHROPIC_API_KEY=sk-ant-...
 ./run.sh
 ```
@@ -47,8 +47,8 @@ ANTHROPIC_MODEL=claude-opus-5-5 ./run.sh
 | Ctrl+Up and Ctrl+Down | Move between the lines of the message. |
 | Up and Down | Bring back the messages sent earlier. |
 | an empty message | Asks for a message again. |
-| `/exit` | Ends the chat. |
-| Ctrl-C | Stops the chat at once, also while waiting for an answer. |
+| `/exit` | Stops the bot. |
+| Ctrl-C | Stops the bot at once, also while waiting for an answer. |
 
 Shift+Enter works in terminals that send `Esc Enter` for it, such as the
 terminal of JetBrains IDEs. Most others send the same code as for Enter; use
@@ -58,17 +58,18 @@ Pasted text with several lines is sent as a separate message for every line.
 
 ## History
 
-The Messages API is stateless, so `chat:send/2` sends all previous messages and
-answers with each new one. The history lives only in the memory of the running
-chat: it is not written to disk, and every `./run.sh` starts a new conversation.
+The Messages API is stateless, so `shellbot:send/2` sends all previous messages
+and answers with each new one. The history lives only in the memory of the
+running bot: it is not written to disk, and every `./run.sh` starts a new
+conversation.
 
 The number of input tokens, and the price of a message, grow with the length of
 the conversation. When it no longer fits the context window of the model, the
-API returns an error; start a new chat then.
+API returns an error; restart the bot then.
 
 ## Errors
 
-A failed request does not end the chat. The reason is printed, the message is
+A failed request does not stop the bot. The reason is printed, the message is
 left out of the history, and you can send it again:
 
 ```text
@@ -91,18 +92,18 @@ unexpected characters, there is no terminal, or Docker is not running.
 ## Docker resources
 
 The key is passed to the container as an environment variable and is not written
-to any file. When the chat ends, the Compose resources and the images acquired
+to any file. When the bot stops, the Compose resources and the images acquired
 for the run are removed. The printed `_checkout/audit/anthropic.*` directory
 keeps `run.log` and `cleanup.log`, without the messages. If cleanup fails, retry
 it with `bash docker/cleanup.sh <that directory>`.
 
-One checkout runs one chat at a time; a second `./run.sh` stops with a lock
-message. If a killed run left the lock behind, make sure that no chat is running
+One checkout runs one bot at a time; a second `./run.sh` stops with a lock
+message. If a killed run left the lock behind, make sure that no bot is running
 and remove `_checkout/docker/operation.lock`.
 
 ## Configuration
 
-The `env` section of `src/chat.app.src`:
+The `env` section of `src/shellbot.app.src`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |

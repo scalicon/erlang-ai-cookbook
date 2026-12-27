@@ -55,10 +55,6 @@ ANTHROPIC_MODEL=claude-opus-5-5 ./run.sh
 | `/exit` | Stops the bot. |
 | Ctrl-C | Stops the bot at once, also in the middle of an answer. |
 
-Shift+Enter works in terminals that send `Esc Enter` for it, such as the
-terminal of JetBrains IDEs. Most others send the same code as for Enter; use
-Ctrl-J there.
-
 Pasted text with several lines is sent as a separate message for every line.
 
 ## Streaming

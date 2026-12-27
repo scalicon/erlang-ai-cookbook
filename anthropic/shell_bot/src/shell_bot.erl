@@ -1,7 +1,7 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(shellbot).
+-module(shell_bot).
 
 -moduledoc """
 One turn of a conversation with Claude, and the only place that calls the Anthropic SDK.
@@ -11,7 +11,7 @@ The caller keeps the history returned by `send/2` and passes it with the next
 message.
 
 The SDK itself reads `ANTHROPIC_API_KEY`. The model, `max_tokens` and
-`recv_timeout` come from the `shellbot` application environment.
+`recv_timeout` come from the `shell_bot` application environment.
 """.
 
 -export([send/2]).
@@ -101,5 +101,5 @@ text(Content) ->
 -doc "Returns a setting from the application environment.".
 -spec env(Key :: model | max_tokens | recv_timeout) -> term().
 env(Key) ->
-    {ok, Value} = application:get_env(shellbot, Key),
+    {ok, Value} = application:get_env(shell_bot, Key),
     Value.

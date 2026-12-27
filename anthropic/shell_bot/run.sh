@@ -18,7 +18,7 @@ if [[ $# != 0 ]]; then
     exit 2
 fi
 
-app=scalicon-cookbook-anthropic-erlang-shellbot
+app=scalicon-cookbook-anthropic-erlang-shell-bot
 APP_MODEL=${ANTHROPIC_MODEL:-claude-haiku-5-5}
 
 if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
@@ -90,7 +90,7 @@ acquire_operation_lock || exit 1
 mkdir -p "$root/_checkout/audit"
 audit=$(mktemp -d "$root/_checkout/audit/anthropic.XXXXXXXX")
 run_id=${audit##*.}
-project="scalicon-anthropic-erlang-shellbot-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
+project="scalicon-anthropic-erlang-shell-bot-$(printf '%s' "$run_id" | tr '[:upper:]' '[:lower:]')"
 APP_UID=$(id -u)
 APP_GID=$(id -g)
 export APP_MODEL APP_UID APP_GID

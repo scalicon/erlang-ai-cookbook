@@ -1,6 +1,6 @@
 # Anthropic Erlang Shell Bot
 
-![Two questions and answers in the Erlang Shell Bot started from ./run.sh, terminal demo](assets/shellbot.gif)
+![Two questions and answers in the Erlang Shell Bot started from ./run.sh, terminal demo](assets/shell_bot.gif)
 
 An Erlang Shell Bot that talks to Claude in the terminal, built on
 [anthropic-sdk-erlang](https://github.com/scalicon/anthropic-sdk-erlang) 0.1.0.
@@ -8,7 +8,7 @@ Type a message, get the answer in the same terminal, and keep talking: Claude
 sees the whole conversation with every message.
 
 ```text
-shellbot_cli -- shellbot:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
+shell_bot_cli -- shell_bot:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
 ```
 
 ## Running
@@ -16,7 +16,7 @@ shellbot_cli -- shellbot:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
 Needs Docker with Compose and Bash, no local Erlang. From the cookbook root:
 
 ```sh
-cd anthropic/shellbot
+cd anthropic/shell_bot
 export ANTHROPIC_API_KEY=sk-ant-...
 ./run.sh
 ```
@@ -58,7 +58,7 @@ Pasted text with several lines is sent as a separate message for every line.
 
 ## History
 
-The Messages API is stateless, so `shellbot:send/2` sends all previous messages
+The Messages API is stateless, so `shell_bot:send/2` sends all previous messages
 and answers with each new one. The history lives only in the memory of the
 running bot: it is not written to disk, and every `./run.sh` starts a new
 conversation.
@@ -103,7 +103,7 @@ and remove `_checkout/docker/operation.lock`.
 
 ## Configuration
 
-The `env` section of `src/shellbot.app.src`:
+The `env` section of `src/shell_bot.app.src`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |

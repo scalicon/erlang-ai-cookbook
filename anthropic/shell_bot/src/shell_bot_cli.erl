@@ -1,7 +1,7 @@
 %% Copyright (c) 2026 SCALICON INC.
 %% SPDX-License-Identifier: Apache-2.0
 
--module(shellbot_cli).
+-module(shell_bot_cli).
 
 -moduledoc """
 Terminal front end of the Erlang Shell Bot.
@@ -20,7 +20,7 @@ prompt, moves the cursor with the arrow keys and accepts several lines.
 -doc "Starts the application and opens the bot in the line editor of the terminal.".
 -spec main() -> ok | {error, already_started | enotsup}.
 main() ->
-    {ok, _} = application:ensure_all_started(shellbot),
+    {ok, _} = application:ensure_all_started(shell_bot),
     application:set_env([
         {stdlib, [
             {shell_slogan, ""},
@@ -107,7 +107,7 @@ handle_message("/exit", _) ->
     ok;
 handle_message(Message, History) ->
     io:put_chars("\nClaude> "),
-    Result = shellbot:send(unicode:characters_to_binary(Message), History),
+    Result = shell_bot:send(unicode:characters_to_binary(Message), History),
     read_message(print_answer(Result, History)).
 
 -doc "Prints the answer or the reason of a failure and returns the history for the next message.".

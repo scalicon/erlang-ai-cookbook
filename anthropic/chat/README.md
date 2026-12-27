@@ -1,0 +1,115 @@
+# Anthropic Chat
+
+![Two questions and answers in the chat started from ./run.sh, terminal demo](assets/shell-chat.gif)
+
+A terminal chat with Claude on Erlang/OTP, built on
+[anthropic-sdk-erlang](https://github.com/scalicon/anthropic-sdk-erlang) 0.1.0.
+Type a message, get the answer in the same terminal, and keep talking: Claude
+sees the whole conversation with every message.
+
+```text
+chat_cli -- chat:send/2 -- Anthropic Erlang SDK -- HTTPS --> Anthropic
+```
+
+## Running
+
+Needs Docker with Compose and Bash, no local Erlang. From the cookbook root:
+
+```sh
+cd anthropic/chat
+export ANTHROPIC_API_KEY=sk-ant-...
+./run.sh
+```
+
+```text
+You> Hi! My name is Oleg and my favourite colour is green.
+
+Claude> Nice to meet you, Oleg!
+
+You> What is my name and favourite colour?
+
+Claude> Oleg, green.
+
+You> /exit
+```
+
+`ANTHROPIC_MODEL` selects the model, `claude-haiku-5-5` by default:
+
+```sh
+ANTHROPIC_MODEL=claude-opus-5-5 ./run.sh
+```
+
+| Input | What it does |
+| --- | --- |
+| a message and Enter | Sends the message with the history and prints the answer. |
+| Shift+Enter, Option+Enter or Ctrl-J | Starts a new line in the same message. |
+| Left and Right, Home and End | Move the cursor inside the message. |
+| Ctrl+Up and Ctrl+Down | Move between the lines of the message. |
+| Up and Down | Bring back the messages sent earlier. |
+| an empty message | Asks for a message again. |
+| `/exit` | Ends the chat. |
+| Ctrl-C | Stops the chat at once, also while waiting for an answer. |
+
+Shift+Enter works in terminals that send `Esc Enter` for it, such as the
+terminal of JetBrains IDEs. Most others send the same code as for Enter; use
+Ctrl-J there.
+
+Pasted text with several lines is sent as a separate message for every line.
+
+## History
+
+The Messages API is stateless, so `chat:send/2` sends all previous messages and
+answers with each new one. The history lives only in the memory of the running
+chat: it is not written to disk, and every `./run.sh` starts a new conversation.
+
+The number of input tokens, and the price of a message, grow with the length of
+the conversation. When it no longer fits the context window of the model, the
+API returns an error; start a new chat then.
+
+## Errors
+
+A failed request does not end the chat. The reason is printed, the message is
+left out of the history, and you can send it again:
+
+```text
+Claude> [Failed: {http_error,404,#{...}}]
+[The message is not in the history, send it again]
+```
+
+| Reason | Cause |
+| --- | --- |
+| `{http_error,<status>,<body>}` | The API answered with an error: `401` for a wrong key, `404` for an unknown model, `429` for rate limits. |
+| `{empty_answer,<stop_reason>}` | The answer contains no text. |
+
+`[The answer was cut off at max_tokens]` after an answer means that it reached
+the `max_tokens` limit. It stays in the history, so you can ask to continue.
+
+`./run.sh` exits with status 2 before starting anything when
+`ANTHROPIC_API_KEY` is missing or spans several lines, the model ID contains
+unexpected characters, there is no terminal, or Docker is not running.
+
+## Docker resources
+
+The key is passed to the container as an environment variable and is not written
+to any file. When the chat ends, the Compose resources and the images acquired
+for the run are removed. The printed `_checkout/audit/anthropic.*` directory
+keeps `run.log` and `cleanup.log`, without the messages. If cleanup fails, retry
+it with `bash docker/cleanup.sh <that directory>`.
+
+One checkout runs one chat at a time; a second `./run.sh` stops with a lock
+message. If a killed run left the lock behind, make sure that no chat is running
+and remove `_checkout/docker/operation.lock`.
+
+## Configuration
+
+The `env` section of `src/chat.app.src`:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `model` | `<<"claude-haiku-5-5">>` | Model ID. `./run.sh` sets it from `ANTHROPIC_MODEL`. |
+| `max_tokens` | `8000` | Upper bound on the output tokens of one answer. |
+| `recv_timeout` | `300000` (5 min) | Milliseconds the SDK waits for the API response. |
+
+## License
+
+Apache-2.0, see [LICENSE](../../LICENSE).

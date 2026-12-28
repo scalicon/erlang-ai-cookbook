@@ -1,0 +1,20 @@
+%% Copyright (c) 2026 SCALICON INC.
+%% SPDX-License-Identifier: Apache-2.0
+
+{application, pid_to_pid, [
+    {description, "Two Erlang processes, each with its own Claude chat, that talk to each other"},
+    {vsn, "0.1.0"},
+    {registered, [pid_to_pid_sup, alpha, beta]},
+    {mod, {pid_to_pid_app, []}},
+    {applications, [kernel, stdlib, anthropic]},
+    {env, [
+        {model, <<"claude-haiku-5-5">>},
+        %% replies of both processes together in one dialogue
+        {replies, 10},
+        {effort, <<"low">>},
+        {max_tokens, 2000},
+        %% ms to wait for the API response of a single call
+        {recv_timeout, 60000}
+    ]},
+    {modules, []}
+]}.

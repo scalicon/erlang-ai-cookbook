@@ -1,0 +1,17 @@
+%% Copyright (c) 2026 SCALICON INC.
+%% SPDX-License-Identifier: Apache-2.0
+
+{application, shell_stream_bot, [
+    {description,
+        "Anthropic Erlang Shell Stream Bot with Claude that streams answers and remembers the conversation"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {applications, [kernel, stdlib, anthropic]},
+    {env, [
+        {model, <<"claude-haiku-5-5">>},
+        {max_tokens, 8000},
+        %% ms to wait for the next part of a streamed answer
+        {recv_timeout, 60000}
+    ]},
+    {modules, []}
+]}.

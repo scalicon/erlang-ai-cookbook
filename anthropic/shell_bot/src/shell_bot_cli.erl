@@ -24,7 +24,7 @@ main() ->
     application:set_env([
         {stdlib, [
             {shell_slogan, ""},
-            {shell_keymap, #{normal => keys()}},
+            {shell_keymap, #{normal => #{"\n" => new_line}}},
             {shell_multiline_prompt, ""}
         ]}
     ]),

@@ -5,5 +5,6 @@ Erlang AI Cookbook: a comprehensive collection of practical AI examples, LLM int
 - [Anthropic Erlang SDK through Bifrost to Claude](integrations/bifrost/anthropic/messages/)
 - [Anthropic Erlang Shell Bot](anthropic/shell_bot/)
 - [Anthropic Erlang Shell Stream Bot](anthropic/shell_stream_bot/)
+- [Anthropic PID to PID](anthropic/pid_to_pid/)
 - [Anthropic multiagents through Bifrost](integrations/bifrost/anthropic/multiagents/)
 - [Anthropic multiagents](anthropic/multiagents/)

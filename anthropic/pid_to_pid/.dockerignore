@@ -1,0 +1,7 @@
+**
+!docker
+!docker/Dockerfile
+!rebar.config
+!rebar.lock
+!src
+!src/**

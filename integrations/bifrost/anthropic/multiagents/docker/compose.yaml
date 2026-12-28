@@ -80,6 +80,8 @@ services:
       ERL_LIBS: /app/_build/default/lib
       ERL_CRASH_DUMP: /dev/null
       HOME: /tmp
+      # The line editor needs a UTF-8 locale to place the cursor in Unicode text.
+      LANG: C.UTF-8
     volumes:
       - ${BIFROST_RUN_DIR}/ca.pem:/run/bifrost/ca.pem:ro
       - ../_checkout/anthropic/multiagents:/app/_checkout/anthropic/multiagents

@@ -59,6 +59,21 @@ acquired for the run; the printed `_checkout/audit/anthropic.*` directory keeps 
 and `cleanup.log`. If cleanup fails, retry it with
 `bash docker/cleanup.sh <that directory>`.
 
+### Typing a task
+
+| Input | What it does |
+| --- | --- |
+| Enter | Sends the answer. |
+| Shift+Enter, Option+Enter or Ctrl-J | Starts a new line in the same answer. |
+| Left and Right, Home and End | Move the cursor inside the answer. |
+| Ctrl+Up and Ctrl+Down | Move between the lines of the answer. |
+
+When the questions are opened with `multiagents_agent_cli:tasks().`
+from a shell started by `./run.sh shell` or `rebar3 shell`, Ctrl-J sends the
+answer; use Option+Enter there.
+
+Pasted text with several lines is sent as a separate answer for every line.
+
 ### A task without files
 
 Answer `1`, or just press Enter, to the files question. The task is passed to
@@ -142,7 +157,7 @@ the files is described in [Updating existing files](#updating-existing-files).
 
 ### Checking the result and continuing
 
-An empty task (or Ctrl-D) does not stop anything: it leaves the question loop
+An empty task does not stop anything: it leaves the question loop
 and opens an Erlang shell on the same node. Every module the pipeline has
 generated so far is already loaded there, so you can call it at once. To give
 the agents another task, return to the questions from the shell:
@@ -173,7 +188,7 @@ ok
 
 | Command | What it does |
 | --- | --- |
-| empty task, or Ctrl-D, at `Task>` | Leaves the questions and shows the Erlang shell. |
+| empty task at `Task>` | Leaves the questions and shows the Erlang shell. |
 | `multiagents_agent_cli:tasks().` in the shell | Goes back to `Task>`. The node keeps running, so everything loaded so far stays available. |
 | `q().` in the shell | Stops the node. In Docker this ends `./run.sh` and starts the cleanup. |
 

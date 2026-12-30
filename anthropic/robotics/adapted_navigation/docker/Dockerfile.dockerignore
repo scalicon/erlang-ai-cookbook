@@ -1,0 +1,4 @@
+_checkouts
+.git
+.env*
+.DS_Store

@@ -1,0 +1,194 @@
+-type cell() :: [integer()].
+-type robot() :: {integer(), cell(), [cell()]}.
+-type heading() :: east | west | north | south.
+
+-doc "Plan keep-right passing for sorted Ids in Snapshot within Options horizon and budget. "
+    "Returns {plan, Paths} or hold when nobody can move safely. Only the next goal steers "
+    "each robot; no global detour search.".
+-spec resolve_conflict([integer()], map(), map()) -> hold | {plan, map()}.
+resolve_conflict(Ids, Snapshot, Options) ->
+    Limit = min(maps:get(horizon, Options), maps:get(budget, Options)),
+    Robots = load(Ids, maps:get(robots, Snapshot)),
+    simulate(Robots, Snapshot, Limit, empty_paths(Ids), 0).
+
+%% Read participants Ids from Map into robot tuples, in the same order.
+-spec load([integer()], map()) -> [robot()].
+load([], _Map) ->
+    [];
+load([Id | Ids], Map) ->
+    Robot = maps:get(Id, Map),
+    [{Id, maps:get(pos, Robot), maps:get(goals, Robot)} | load(Ids, Map)].
+
+%% Build an empty reversed path for each of Ids.
+-spec empty_paths([integer()]) -> map().
+empty_paths([]) ->
+    #{};
+empty_paths([Id | Ids]) ->
+    maps:put(Id, [], empty_paths(Ids)).
+
+%% Advance Robots up to Limit ticks on Snapshot, extending Paths; Count ticks are done.
+%% Stops when nobody moves and returns hold if no tick was made.
+-spec simulate([robot()], map(), integer(), map(), integer()) -> hold | {plan, map()}.
+simulate(Robots, Snapshot, Limit, Paths, Count) ->
+    case Count < Limit of
+        true ->
+            Next = tick(Robots, Robots, Snapshot, []),
+            case Next =:= Robots of
+                true -> finish(Robots, Paths, Count);
+                false ->
+                    Extended = extend(Next, Paths),
+                    simulate(Next, Snapshot, Limit, Extended, Count + 1)
+            end;
+        false -> finish(Robots, Paths, Count)
+    end.
+
+%% Turn reversed Paths of Robots into the result; Count zero means hold.
+-spec finish([robot()], map(), integer()) -> hold | {plan, map()}.
+finish(_Robots, _Paths, 0) ->
+    hold;
+finish(Robots, Paths, _Count) ->
+    {plan, ordered(Robots, Paths)}.
+
+%% Reverse the path in Paths of every robot in the list.
+-spec ordered([robot()], map()) -> map().
+ordered([], Paths) ->
+    Paths;
+ordered([{Id, _, _} | Robots], Paths) ->
+    ordered(Robots, maps:put(Id, lists:reverse(maps:get(Id, Paths)), Paths)).
+
+%% Prepend each robot's current cell to its reversed path in Paths.
+-spec extend([robot()], map()) -> map().
+extend([], Paths) ->
+    Paths;
+extend([{Id, Pos, _} | Robots], Paths) ->
+    extend(Robots, maps:put(Id, [Pos | maps:get(Id, Paths)], Paths)).
+
+%% Move each pending robot once, given All starting states and Claimed destinations.
+%% A robot waits rather than enter a starting cell or a claimed cell.
+-spec tick([robot()], [robot()], map(), [cell()]) -> [robot()].
+tick([], _All, _Snapshot, _Claimed) ->
+    [];
+tick([{Id, Pos, Goals} | Pending], All, Snapshot, Claimed) ->
+    Left = remaining(Pos, Goals),
+    Wanted = choose(Id, Pos, Left, All, Snapshot),
+    Taken = occupied(Wanted, Id, All) orelse lists:member(Wanted, Claimed),
+    Cell = case Taken of
+        true -> Pos;
+        false -> Wanted
+    end,
+    [{Id, Cell, remaining(Cell, Left)} | tick(Pending, All, Snapshot, [Cell | Claimed])].
+
+%% Drop leading Goals already reached at Pos.
+-spec remaining(cell(), [cell()]) -> [cell()].
+remaining(Pos, [Pos | Goals]) ->
+    remaining(Pos, Goals);
+remaining(_Pos, Goals) ->
+    Goals.
+
+%% Check whether a robot other than Id starts on Cell.
+-spec occupied(cell(), integer(), [robot()]) -> boolean().
+occupied(_Cell, _Id, []) ->
+    false;
+occupied(Cell, Id, [{Other, Pos, _} | Robots]) ->
+    (Other =/= Id andalso Pos =:= Cell) orelse occupied(Cell, Id, Robots).
+
+%% Pick the desired next cell for Id at Pos: sidestep right when head-on, keep the lane
+%% while passing, otherwise approach the first goal. Pos means wait.
+-spec choose(integer(), cell(), [cell()], [robot()], map()) -> cell().
+choose(_Id, Pos, [], _All, _Snapshot) ->
+    Pos;
+choose(Id, Pos, [Goal | _], All, Snapshot) ->
+    {Main, Side} = headings(Pos, Goal),
+    Reach = along(Main, Pos, Goal),
+    case traffic(Id, Pos, Main, Reach, All, clear) of
+        head_on -> first_free([step(right(Main), Pos)], Pos, Snapshot);
+        passing -> first_free([step(Main, Pos)], Pos, Snapshot);
+        clear ->
+            Options = case Side of
+                none -> [step(Main, Pos)];
+                _ -> [step(Main, Pos), step(Side, Pos)]
+            end,
+            first_free(Options, Pos, Snapshot)
+    end.
+
+%% Return the first free cell of Cells on Snapshot, or Pos.
+-spec first_free([cell()], cell(), map()) -> cell().
+first_free([], Pos, _Snapshot) ->
+    Pos;
+first_free([Cell | Cells], Pos, Snapshot) ->
+    case adapted_navigation_world:free(Cell, Snapshot) of
+        true -> Cell;
+        false -> first_free(Cells, Pos, Snapshot)
+    end.
+
+%% Classify other robots relative to Id heading Main from Pos, up to Reach cells ahead.
+-spec traffic(integer(), cell(), heading(), integer(), [robot()], clear | passing) ->
+    clear | passing | head_on.
+traffic(_Id, _Pos, _Main, _Reach, [], Found) ->
+    Found;
+traffic(Id, Pos, Main, Reach, [{Id, _, _} | Robots], Found) ->
+    traffic(Id, Pos, Main, Reach, Robots, Found);
+traffic(Id, Pos, Main, Reach, [{_, Other, _} | Robots], Found) ->
+    Ahead = along(Main, Pos, Other),
+    Offset = abs(along(right(Main), Pos, Other)),
+    case Offset =:= 0 andalso Ahead > 0 andalso Ahead =< Reach + 1 of
+        true -> head_on;
+        false ->
+            Beside = Offset > 0 andalso Offset =< 2 andalso Ahead >= 0 andalso Ahead =< 2,
+            Status = case Beside of
+                true -> passing;
+                false -> Found
+            end,
+            traffic(Id, Pos, Main, Reach, Robots, Status)
+    end.
+
+%% Give the dominant heading from Pos to a different Goal and the other useful one.
+-spec headings(cell(), cell()) -> {heading(), heading() | none}.
+headings([X, Y], [GoalX, GoalY]) ->
+    Horizontal = if
+        GoalX > X -> east;
+        GoalX < X -> west;
+        true -> none
+    end,
+    Vertical = if
+        GoalY > Y -> south;
+        GoalY < Y -> north;
+        true -> none
+    end,
+    case abs(GoalX - X) >= abs(GoalY - Y) of
+        true -> {Horizontal, Vertical};
+        false -> {Vertical, Horizontal}
+    end.
+
+%% Signed distance from the first cell to the second along Heading.
+-spec along(heading(), cell(), cell()) -> integer().
+along(east, [X, _], [OtherX, _]) ->
+    OtherX - X;
+along(west, [X, _], [OtherX, _]) ->
+    X - OtherX;
+along(south, [_, Y], [_, OtherY]) ->
+    OtherY - Y;
+along(north, [_, Y], [_, OtherY]) ->
+    Y - OtherY.
+
+%% The heading to the right of Heading, with south as positive Y.
+-spec right(heading()) -> heading().
+right(east) ->
+    south;
+right(south) ->
+    west;
+right(west) ->
+    north;
+right(north) ->
+    east.
+
+%% The orthogonal neighbor of a cell in Heading.
+-spec step(heading(), cell()) -> cell().
+step(east, [X, Y]) ->
+    [X + 1, Y];
+step(west, [X, Y]) ->
+    [X - 1, Y];
+step(south, [X, Y]) ->
+    [X, Y + 1];
+step(north, [X, Y]) ->
+    [X, Y - 1].

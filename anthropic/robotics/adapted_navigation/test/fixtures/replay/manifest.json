@@ -1,0 +1,19 @@
+{
+    "origin": "live_capture",
+    "model": "claude-sonnet-5-6",
+    "date": "2026-12-29",
+    "chapters": {
+        "learn": {
+            "base_sha256": "4A6AA6C71199837B3B99A76532C73E2CD3FFE56D9C00C591E458E1DF294F3C49",
+            "turns_sha256": "3E164DC0D0DE3B88B7046B0443A2749F5B84199B95C704338E9FC1D502A191D6",
+            "selected": 1,
+            "source_sha256": "6890B3F027A08644D10379C66C9C75DC8BDF160C658E6EAA4EAAA30D0500C159"
+        },
+        "self_heal": {
+            "base_sha256": "6890B3F027A08644D10379C66C9C75DC8BDF160C658E6EAA4EAAA30D0500C159",
+            "turns_sha256": "6FDE7A79BAD9A03A8DE9A966AA66AA849D887B2181A8AA14C71161458CBF2EC3",
+            "selected": 1,
+            "source_sha256": "E77E447C1B3C3B0293B4667387AA4ABDF4FA1450AF12BA8AE5523DAE80A38C69"
+        }
+    }
+}

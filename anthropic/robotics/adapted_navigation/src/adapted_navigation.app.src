@@ -1,0 +1,8 @@
+{application, adapted_navigation, [
+    {description, "Adapted Navigation"},
+    {vsn, "0.1.0"},
+    {mod, {adapted_navigation_app, []}},
+    {registered, []},
+    {applications, [kernel, stdlib, crypto, cowboy, anthropic]},
+    {modules, []}
+]}.

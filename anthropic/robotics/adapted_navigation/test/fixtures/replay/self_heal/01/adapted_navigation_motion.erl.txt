@@ -1,0 +1,191 @@
+%% replace 2-2
+-doc "Plan passing for sorted Ids in Snapshot within Options horizon and budget. "
+    "Keep-right passing is used when it finishes all goals; otherwise two robots get a joint "
+    "search to their next goals, a robot without goals returning to its cell. Returns hold "
+    "when sealed. Goals farther than the limit keep the partial keep-right plan.".
+-spec resolve_conflict([integer()], map(), map()) -> hold | {plan, map()}.
+resolve_conflict(Ids, Snapshot, Options) ->
+    Limit = min(maps:get(horizon, Options), maps:get(budget, Options)),
+    Robots = load(Ids, maps:get(robots, Snapshot)),
+    {Final, Greedy} = simulate(Robots, Snapshot, Limit, empty_paths(Ids), 0),
+    case complete(Final) of
+        true -> Greedy;
+        false -> repair(Robots, Snapshot, Limit, Greedy)
+    end.
+
+%% Check that none of the robots has a goal left.
+-spec complete([robot()]) -> boolean().
+complete([]) ->
+    true;
+complete([{_, _, []} | Robots]) ->
+    complete(Robots);
+complete(_Robots) ->
+    false.
+
+%% Replace the unfinished Greedy result of exactly two Robots by a joint plan within Limit.
+%% Other group sizes keep Greedy.
+-spec repair([robot()], map(), integer(), hold | {plan, map()}) -> hold | {plan, map()}.
+repair([{IdA, A, GoalsA}, {IdB, B, GoalsB}], Snapshot, Limit, Greedy) ->
+    TargetA = target(A, remaining(A, GoalsA)),
+    TargetB = target(B, remaining(B, GoalsB)),
+    TableA = distances(TargetA, Snapshot),
+    TableB = distances(TargetB, Snapshot),
+    case maps:is_key(A, TableA) andalso maps:is_key(B, TableB) of
+        false -> hold;
+        true ->
+            Estimate = max(maps:get(A, TableA), maps:get(B, TableB)),
+            case Estimate > Limit of
+                true -> Greedy;
+                false ->
+                    Queue = #{Estimate => [{{A, B}, []}]},
+                    Context = {{TargetA, TargetB}, TableA, TableB, Snapshot, Limit},
+                    case search(Estimate, Queue, #{}, Context) of
+                        [] -> hold;
+                        Trail -> {plan, split(Trail, IdA, IdB, [], [])}
+                    end
+            end
+    end;
+repair(_Robots, _Snapshot, _Limit, Greedy) ->
+    Greedy.
+
+%% The next goal of a robot at Pos, or Pos itself when it is parked.
+-spec target(cell(), [cell()]) -> cell().
+target(Pos, []) ->
+    Pos;
+target(_Pos, [Goal | _]) ->
+    Goal.
+
+%% Map every cell connected to Target on Snapshot to its step distance; empty if not free.
+-spec distances(cell(), map()) -> map().
+distances(Target, Snapshot) ->
+    case adapted_navigation_world:free(Target, Snapshot) of
+        true -> flood([Target], [], 0, #{Target => 0}, Snapshot);
+        false -> #{}
+    end.
+
+%% Breadth-first fill of Table from the frontier at Depth, collecting the Next frontier.
+-spec flood([cell()], [cell()], integer(), map(), map()) -> map().
+flood([], [], _Depth, Table, _Snapshot) ->
+    Table;
+flood([], Next, Depth, Table, Snapshot) ->
+    flood(Next, [], Depth + 1, Table, Snapshot);
+flood([Cell | Cells], Next, Depth, Table, Snapshot) ->
+    {Updated, Grown} = visit(around(Cell), Depth + 1, Table, Next, Snapshot),
+    flood(Cells, Grown, Depth, Updated, Snapshot).
+
+%% Record unseen free Cells at Distance in Table and add them to Next.
+-spec visit([cell()], integer(), map(), [cell()], map()) -> {map(), [cell()]}.
+visit([], _Distance, Table, Next, _Snapshot) ->
+    {Table, Next};
+visit([Cell | Cells], Distance, Table, Next, Snapshot) ->
+    New = not maps:is_key(Cell, Table) andalso adapted_navigation_world:free(Cell, Snapshot),
+    case New of
+        true ->
+            Updated = maps:put(Cell, Distance, Table),
+            visit(Cells, Distance, Updated, [Cell | Next], Snapshot);
+        false -> visit(Cells, Distance, Table, Next, Snapshot)
+    end.
+
+%% The four orthogonal neighbors of Cell.
+-spec around(cell()) -> [cell()].
+around(Cell) ->
+    [step(east, Cell), step(west, Cell), step(south, Cell), step(north, Cell)].
+
+%% Best-first search of joint states by estimated finish tick Score, from Queue buckets.
+%% Closed holds expanded states. Returns the newest-first trail, or [] beyond the limit.
+-spec search(integer(), map(), map(), tuple()) -> [tuple()].
+search(Score, Queue, Closed, {Goal, _, _, Snapshot, Limit} = Context) ->
+    case Score =< Limit of
+        false -> [];
+        true ->
+            case maps:get(Score, Queue, []) of
+                [] -> search(Score + 1, Queue, Closed, Context);
+                [{Goal, Trail} | _] -> Trail;
+                [{State, Trail} | Rest] ->
+                    Popped = maps:put(Score, Rest, Queue),
+                    case maps:is_key(State, Closed) of
+                        true -> search(Score, Popped, Closed, Context);
+                        false ->
+                            {A, B} = State,
+                            Moves = joint(choices(A, Snapshot), choices(B, Snapshot), State),
+                            Grown = push(Moves, Trail, Popped, Closed, Context),
+                            search(Score, Grown, maps:put(State, true, Closed), Context)
+                    end
+            end
+    end.
+
+%% Cells a robot at Pos may hold next tick: free neighbors on Snapshot, then waiting.
+-spec choices(cell(), map()) -> [cell()].
+choices(Pos, Snapshot) ->
+    open(around(Pos), Pos, Snapshot).
+
+%% Keep the free Cells on Snapshot and end the list with Pos.
+-spec open([cell()], cell(), map()) -> [cell()].
+open([], Pos, _Snapshot) ->
+    [Pos];
+open([Cell | Cells], Pos, Snapshot) ->
+    case adapted_navigation_world:free(Cell, Snapshot) of
+        true -> [Cell | open(Cells, Pos, Snapshot)];
+        false -> open(Cells, Pos, Snapshot)
+    end.
+
+%% All safe pairs of the two choice lists from the starting State.
+-spec joint([cell()], [cell()], {cell(), cell()}) -> [{cell(), cell()}].
+joint([], _Others, _State) ->
+    [];
+joint([A | Cells], Others, State) ->
+    pair(A, Others, State, joint(Cells, Others, State)).
+
+%% Add to Found the pairs of A with each of Others that neither share nor enter a start.
+-spec pair(cell(), [cell()], {cell(), cell()}, [{cell(), cell()}]) -> [{cell(), cell()}].
+pair(_A, [], _State, Found) ->
+    Found;
+pair(A, [B | Others], {StartA, StartB} = State, Found) ->
+    case A =/= B andalso A =/= StartB andalso B =/= StartA of
+        true -> [{A, B} | pair(A, Others, State, Found)];
+        false -> pair(A, Others, State, Found)
+    end.
+
+%% Queue each unexpanded move after Trail whose estimated finish is within the limit.
+-spec push([{cell(), cell()}], [tuple()], map(), map(), tuple()) -> map().
+push([], _Trail, Queue, _Closed, _Context) ->
+    Queue;
+push([{A, B} = State | Moves], Trail, Queue, Closed, {_, TableA, TableB, _, Limit} = Context) ->
+    Score = erlang:length(Trail) + 1 + max(maps:get(A, TableA), maps:get(B, TableB)),
+    case Score =< Limit andalso not maps:is_key(State, Closed) of
+        true ->
+            Bucket = [{State, [State | Trail]} | maps:get(Score, Queue, [])],
+            push(Moves, Trail, maps:put(Score, Bucket, Queue), Closed, Context);
+        false -> push(Moves, Trail, Queue, Closed, Context)
+    end.
+
+%% Turn a newest-first Trail into chronological paths for IdA and IdB.
+-spec split([{cell(), cell()}], integer(), integer(), [cell()], [cell()]) -> map().
+split([], IdA, IdB, PathA, PathB) ->
+    maps:put(IdA, PathA, maps:put(IdB, PathB, #{}));
+split([{A, B} | Trail], IdA, IdB, PathA, PathB) ->
+    split(Trail, IdA, IdB, [A | PathA], [B | PathB]).
+%% replace 5-6
+%% Advance Robots up to Limit ticks on Snapshot, extending Paths; Count ticks are done.
+%% Stops when nobody moves. Returns the final robots and the plan, or hold without a tick.
+-spec simulate([robot()], map(), integer(), map(), integer()) ->
+    {[robot()], hold | {plan, map()}}.
+simulate(Robots, Snapshot, Limit, Paths, Count) ->
+    case Count < Limit of
+        true ->
+            Next = tick(Robots, Robots, Snapshot, []),
+            case Next =:= Robots of
+                true -> {Robots, finish(Robots, Paths, Count)};
+                false ->
+                    Extended = extend(Next, Paths),
+                    simulate(Next, Snapshot, Limit, Extended, Count + 1)
+            end;
+        false -> {Robots, finish(Robots, Paths, Count)}
+    end.
+
+%% Turn reversed Paths of Robots into the result; Count zero means hold.
+-spec finish([robot()], map(), integer()) -> hold | {plan, map()}.
+finish(_Robots, _Paths, 0) ->
+    hold;
+finish(Robots, Paths, _Count) ->
+    {plan, ordered(Robots, Paths)}.

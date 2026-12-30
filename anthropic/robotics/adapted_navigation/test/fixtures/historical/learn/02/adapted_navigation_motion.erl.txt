@@ -1,0 +1,193 @@
+%% Copyright (c) 2026 SCALICON INC.
+%% SPDX-License-Identifier: Apache-2.0
+
+-module(adapted_navigation_motion).
+-moduledoc "Route primitives and two-robot conflict resolution.".
+-export([forward/1, backward/1, resolve_conflict/3]).
+
+-doc "Take the next cell on a nonempty route.".
+-spec forward([[integer()]]) -> [integer()].
+forward([Next | _Rest]) ->
+    Next.
+
+-doc "Take the previous cell from newest-first history.".
+-spec backward([[integer()]]) -> [integer()].
+backward([Previous | _Rest]) ->
+    Previous.
+
+-doc "Plan a head-on pass or crossing yield for two robots. Inputs are sorted IDs, "
+     "snapshot and limits. Returns a plan, hold or escalation, within horizon and budget.".
+-spec resolve_conflict([integer()], map(), map()) -> hold | {escalate, atom()} | {plan, map()}.
+resolve_conflict([IdA, IdB], #{robots := Robots} = Snapshot, Limits) ->
+    case Robots of
+        #{IdA := #{pos := PosA, goals := [GoalA | _]},
+          IdB := #{pos := PosB, goals := [GoalB | _]}} ->
+            DirA = direction(PosA, GoalA),
+            DirB = direction(PosB, GoalB),
+            dispatch({IdA, PosA, GoalA, DirA}, {IdB, PosB, GoalB, DirB}, Snapshot, Limits);
+        #{} ->
+            hold
+    end;
+resolve_conflict(_Participants, _Snapshot, _Limits) ->
+    {escalate, unsupported_participants}.
+
+%% Select the strategy from two {Id, Pos, Goal, Direction} tuples; unsupported shapes hold.
+-spec dispatch(tuple(), tuple(), map(), map()) -> hold | {plan, map()}.
+dispatch({_, _, _, none}, _RobotB, _Snapshot, _Limits) ->
+    hold;
+dispatch(_RobotA, {_, _, _, none}, _Snapshot, _Limits) ->
+    hold;
+dispatch({_, PosA, _, {X, Y}} = RobotA, {_, PosB, _, {U, V}} = RobotB, Snapshot, Limits) ->
+    case X + U =:= 0 andalso Y + V =:= 0 of
+        true ->
+            head_on(RobotA, RobotB, direction(PosA, PosB) =:= {X, Y}, Snapshot, Limits);
+        false ->
+            case X =:= U orelse Y =:= V of
+                true -> hold;
+                false -> crossing(RobotA, RobotB, Snapshot, Limits)
+            end
+    end.
+
+%% Unit direction between aligned distinct cells; none for other inputs.
+-spec direction([integer()], [integer()]) -> none | {integer(), integer()}.
+direction([X, Y], [U, V]) when X =:= U, Y =/= V ->
+    {0, sign(V - Y)};
+direction([X, Y], [U, V]) when Y =:= V, X =/= U ->
+    {sign(U - X), 0};
+direction(_From, _To) ->
+    none.
+
+%% Sign of a nonzero integer.
+-spec sign(integer()) -> integer().
+sign(Value) when Value > 0 ->
+    1;
+sign(_Value) ->
+    0 - 1.
+
+%% Pass oncoming robots that face each other; the flag says they approach. Else hold.
+-spec head_on(tuple(), tuple(), boolean(), map(), map()) -> hold | {plan, map()}.
+head_on({_, [X, Y], _, {Dx, Dy}} = RobotA, {_, [U, V], _, _} = RobotB, true, Snapshot,
+        #{horizon := Horizon, budget := Budget, side := Side} = _Limits) ->
+    Gap = erlang:abs(U - X) + erlang:abs(V - Y),
+    Length = Gap + 3,
+    case Length =< Horizon andalso Length + Length =< Budget of
+        true ->
+            Right = {0 - Dy, Dx},
+            case pass(RobotA, RobotB, Right, Gap + 1, Snapshot) of
+                hold when Side =:= either ->
+                    pass(RobotA, RobotB, {Dy, 0 - Dx}, Gap + 1, Snapshot);
+                Result ->
+                    Result
+            end;
+        false ->
+            hold
+    end;
+head_on(_RobotA, _RobotB, false, _Snapshot, _Limits) ->
+    hold.
+
+%% Build both passing routes with A's side offset; hold if any cell is not free.
+-spec pass(tuple(), tuple(), tuple(), integer(), map()) -> hold | {plan, map()}.
+pass({IdA, PosA, _, DirA}, {IdB, PosB, _, DirB}, {Sx, Sy}, Steps, Snapshot) ->
+    PathA = detour(PosA, DirA, {Sx, Sy}, Steps),
+    PathB = detour(PosB, DirB, {0 - Sx, 0 - Sy}, Steps),
+    case all_free(PathA, Snapshot) andalso all_free(PathB, Snapshot) of
+        true -> {plan, #{IdA => PathA, IdB => PathB}};
+        false -> hold
+    end.
+
+%% Sidestep, advance Steps cells, and return to the original lane.
+-spec detour([integer()], tuple(), tuple(), integer()) -> [[integer()]].
+detour([X, Y], {Dx, Dy}, {Sx, Sy}, Steps) ->
+    First = [X + Sx, Y + Sy],
+    lane(First, {Dx, Dy}, {Sx, Sy}, Steps, [First]).
+
+%% Extend the side lane; recursion is bounded by Steps, already checked against the budget.
+-spec lane([integer()], tuple(), tuple(), integer(), [[integer()]]) -> [[integer()]].
+lane([X, Y], _Dir, {Sx, Sy}, 0, Acc) ->
+    lists:reverse([[X - Sx, Y - Sy] | Acc]);
+lane([X, Y], {Dx, Dy}, Side, Steps, Acc) ->
+    Next = [X + Dx, Y + Dy],
+    lane(Next, {Dx, Dy}, Side, Steps - 1, [Next | Acc]).
+
+%% True when every cell of a bounded route is free in the world.
+-spec all_free([[integer()]], map()) -> boolean().
+all_free([], _Snapshot) ->
+    true;
+all_free([Cell | Rest], Snapshot) ->
+    adapted_navigation_world:free(Cell, Snapshot) andalso all_free(Rest, Snapshot).
+
+%% Perpendicular straight routes: the higher ID yields first, then the lower ID.
+-spec crossing(tuple(), tuple(), map(), map()) -> hold | {plan, map()}.
+crossing({IdA, PosA, GoalA, DirA}, {IdB, PosB, GoalB, DirB}, Snapshot,
+         #{horizon := Horizon, budget := Budget} = _Limits) ->
+    LengthA = span(PosA, GoalA),
+    LengthB = span(PosB, GoalB),
+    Longest = erlang:max(LengthA, LengthB) + 2,
+    case Longest =< Horizon andalso Longest + Longest =< Budget of
+        true ->
+            PathA = straight(PosA, DirA, LengthA, []),
+            PathB = straight(PosB, DirB, LengthB, []),
+            case all_free(PathA, Snapshot) andalso all_free(PathB, Snapshot) of
+                true ->
+                    A = {IdA, PosA, PathA},
+                    B = {IdB, PosB, PathB},
+                    case yield(A, B, 0) of
+                        hold -> yield(B, A, 0);
+                        Result -> Result
+                    end;
+                false ->
+                    hold
+            end;
+        false ->
+            hold
+    end.
+
+%% Manhattan length between two cells.
+-spec span([integer()], [integer()]) -> integer().
+span([X, Y], [U, V]) ->
+    erlang:abs(U - X) + erlang:abs(V - Y).
+
+%% Straight route of the given bounded length, excluding the start.
+-spec straight([integer()], tuple(), integer(), [[integer()]]) -> [[integer()]].
+straight(_Pos, _Dir, 0, Acc) ->
+    lists:reverse(Acc);
+straight([X, Y], {Dx, Dy}, Steps, Acc) ->
+    Next = [X + Dx, Y + Dy],
+    straight(Next, {Dx, Dy}, Steps - 1, [Next | Acc]).
+
+%% Delay the second robot by at most two ticks until the routes are separated.
+-spec yield(tuple(), tuple(), integer()) -> hold | {plan, map()}.
+yield(_First, _Second, Delay) when Delay > 2 ->
+    hold;
+yield({IdA, PosA, PathA} = First, {IdB, PosB, PathB} = Second, Delay) ->
+    Delayed = wait(PosB, Delay, PathB),
+    Length = erlang:max(erlang:length(PathA), erlang:length(Delayed)),
+    FullA = pad(PathA, PosA, Length),
+    FullB = pad(Delayed, PosB, Length),
+    case safe(FullA, FullB, PosA, PosB) of
+        true -> {plan, #{IdA => FullA, IdB => FullB}};
+        false -> yield(First, Second, Delay + 1)
+    end.
+
+%% Prefix a route with at most two waiting ticks.
+-spec wait([integer()], integer(), [[integer()]]) -> [[integer()]].
+wait(_Pos, 0, Path) ->
+    Path;
+wait(Pos, Delay, Path) ->
+    [Pos | wait(Pos, Delay - 1, Path)].
+
+%% Extend a route to Length by waiting at its final cell; Length is within the horizon.
+-spec pad([[integer()]], [integer()], integer()) -> [[integer()]].
+pad(_Path, _Last, 0) ->
+    [];
+pad([], Last, Length) ->
+    [Last | pad([], Last, Length - 1)];
+pad([Cell | Rest], _Last, Length) ->
+    [Cell | pad(Rest, Cell, Length - 1)].
+
+%% Reject shared cells and entry into the other's previous cell on equally long routes.
+-spec safe([[integer()]], [[integer()]], [integer()], [integer()]) -> boolean().
+safe([], [], _PrevA, _PrevB) ->
+    true;
+safe([A | RestA], [B | RestB], PrevA, PrevB) ->
+    A =/= B andalso A =/= PrevB andalso B =/= PrevA andalso safe(RestA, RestB, A, B).

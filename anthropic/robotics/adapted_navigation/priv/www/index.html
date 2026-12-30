@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Adapted Navigation · Scalicon</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <header>
+            <div class="title-line">
+                <h1>
+                    ERLANG AI COOKBOOK &nbsp; / &nbsp; ROBOTICS &nbsp; / &nbsp;
+                    ADAPTED NAVIGATION
+                </h1>
+                <p id="warning"></p>
+            </div>
+            <a
+                class="brand"
+                href="https://scalicon.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Scalicon (opens in a new tab)"
+            >
+                <img
+                    src="scalicon.png"
+                    alt="Scalicon"
+                    width="120"
+                    height="44"
+                />
+            </a>
+            <nav>
+                <button data-map="learn" disabled class="active">
+                    01 &nbsp; Learn
+                </button>
+                <button disabled data-map="fleet">02 &nbsp; Scale</button>
+                <button disabled data-map="retreat">03 &nbsp; Self-heal</button>
+                <button id="demo" data-action="demo">▶ &nbsp; Run Demo</button>
+            </nav>
+        </header>
+        <main>
+            <section>
+                <h2>Warehouse map <span id="tick"></span></h2>
+                <ol id="roles">
+                    <li>Coordinator</li>
+                    <li>Coder</li>
+                    <li>Reviewer</li>
+                </ol>
+                <div id="controls">
+                    <button data-action="run">▶ Run</button>
+                    <button data-action="reset">Reset scenario</button>
+                </div>
+                <div class="map-frame">
+                    <svg viewBox="0 0 660 420" aria-label="Warehouse map"></svg>
+                </div>
+                <footer>
+                    SCALICON &nbsp; / &nbsp; CONCEPT SIMULATION &nbsp; · &nbsp;
+                    SIMULATION ONLY
+                </footer>
+            </section>
+            <aside>
+                <p id="message" role="status">Connecting…</p>
+                <article class="monitor">
+                    <div
+                        class="tabs"
+                        role="tablist"
+                        aria-label="Simulation details"
+                    >
+                        <button
+                            role="tab"
+                            id="agents-tab"
+                            aria-selected="true"
+                            aria-controls="agents"
+                        >
+                            Agent console
+                        </button>
+                        <button
+                            role="tab"
+                            id="module-tab"
+                            tabindex="-1"
+                            aria-selected="false"
+                            aria-controls="policy"
+                        >
+                            Active module
+                        </button>
+                        <button
+                            role="tab"
+                            id="events-tab"
+                            aria-selected="false"
+                            aria-controls="journal"
+                            tabindex="-1"
+                        >
+                            Server events
+                        </button>
+                        <span id="connection"></span>
+                    </div>
+                    <div
+                        id="agents"
+                        role="tabpanel"
+                        aria-labelledby="agents-tab"
+                        tabindex="0"
+                    ></div>
+                    <pre
+                        hidden
+                        id="policy"
+                        role="tabpanel"
+                        aria-labelledby="module-tab"
+                        tabindex="0"
+                    ></pre>
+                    <div
+                        id="journal"
+                        role="tabpanel"
+                        aria-labelledby="events-tab"
+                        hidden
+                    >
+                        <pre id="fleet-stats"></pre>
+                        <pre id="events" tabindex="0"></pre>
+                    </div>
+                </article>
+                <article id="source-panel">
+                    <div class="source-heading">
+                        <h2 id="source-title">Active source</h2>
+                        <span id="source-status" role="status"></span>
+                        <span id="source-path"></span>
+                    </div>
+                    <pre
+                        id="source"
+                        tabindex="0"
+                        aria-labelledby="source-title"
+                    ><code></code></pre>
+                </article>
+                <p id="notice" role="alert"></p>
+            </aside>
+        </main>
+        <script src="console.js"></script>
+        <script src="app.js"></script>
+    </body>
+</html>
